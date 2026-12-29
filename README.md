@@ -1,11 +1,11 @@
-# Night Fare
+# Scotland-yard-RL
 
-A hidden-movement pursuit game across a 199-station city: five officers hunt one
-fugitive who is only seen every few rounds. The aim is to watch bots play, run
+An unofficial reinforcement learning project based on the rules of the board game Scotland
+Yard. Five officers hunt one fugitive, Mr. X, who is only seen every few rounds. The aim is to watch bots play, run
 thousands of games, and train a strong fugitive with reinforcement learning.
 
-The name, artwork and code are original. This is a hobby project and is not
-connected to or endorsed by the publisher of any board game.
+This is a hobby project. It is not connected to or endorsed by the game's publisher, and it
+does not include the published board's artwork.
 
 ## Progress
 

@@ -1,5 +1,5 @@
 [project]
-name = "night-fare"
+name = "scotland-yard-rl"
 version = "0.1.0"
 description = "A hidden-movement pursuit game: watch, simulate and train the fugitive"
 requires-python = ">=3.12"
