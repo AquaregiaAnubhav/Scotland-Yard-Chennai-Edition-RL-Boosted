@@ -39,6 +39,19 @@ Space plays or pauses, and the arrow keys step back and forward.
 "Play many games" runs the same line-up without the map and offers one win for each side
 to watch. The server only accepts connections from this computer.
 
+## Train Mr. X
+
+    .venv\Scripts\python -m pip install torch --index-url https://download.pytorch.org/whl/xpu
+    .venv\Scripts\python -m train
+
+The install line is for Intel graphics. Mr. X is rewarded only for winning (+1) or losing
+(-1). He first learns against the quick police. Heavy search police then play him while
+their preferences are recorded, a network learns to imitate them, and he trains against
+that. This is done twice, followed by an exam against the real search police.
+
+The full run takes several hours. Progress goes to `runs/log.txt`. If it is stopped, run the
+same command to carry on.
+
 ## Use the engine
 
     from engine import new_game, legal_actions, play, decode
@@ -86,5 +99,6 @@ run takes about half a minute to compile.
 - `bots/`: strategies
 - `sim/`: batch games and results
 - `viewer/`: the local server and web page
+- `train/`: reinforcement learning
 
 Third-party data is credited in [THIRD_PARTY.md](THIRD_PARTY.md).

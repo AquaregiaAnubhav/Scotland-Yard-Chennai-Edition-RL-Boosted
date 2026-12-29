@@ -165,7 +165,20 @@ def _candidates(g, out, black_hides):
 
 @njit
 def search(s, simulations, tuning, r):
-    """The most promising action for whoever's turn it is."""
+    """The most promising action for whoever's turn it is: the one tried most often."""
+    actions = np.empty(MAX_LEGAL, dtype=np.int16)
+    tried = np.empty(MAX_LEGAL, dtype=np.int64)
+    n = search_counts(s, simulations, tuning, r, actions, tried)
+    best = 0
+    for i in range(n):
+        if tried[i] > tried[best]:
+            best = i
+    return actions[best]
+
+
+@njit
+def search_counts(s, simulations, tuning, r, actions, tried):
+    """Fill in the actions considered and how often each was tried. Returns how many."""
     me = s[TURN]
     fugitive_searching = me == FUGITIVE
 
@@ -268,10 +281,9 @@ def search(s, simulations, tuning, r):
                 shared = catcher and catcher != mover[at]
                 value[at] += 1.0 - tuning[TEAMWORK] * shared
 
-    best, most = -1, -1
-    at = child[0]
+    n, at = 0, child[0]
     while at >= 0:
-        if visits[at] > most:
-            best, most = action[at], visits[at]
+        actions[n], tried[n] = action[at], visits[at]
+        n += 1
         at = sibling[at]
-    return best
+    return n

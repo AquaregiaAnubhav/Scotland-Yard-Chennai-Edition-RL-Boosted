@@ -6,10 +6,11 @@ requires-python = ">=3.12"
 dependencies = ["numba==0.68.1", "numpy==2.5.5"]
 
 [project.optional-dependencies]
+train = ["torch>=2.16"]
 dev = ["pytest==9.2.0", "pytest-xdist==3.9.0"]
 
 [tool.setuptools]
-packages = ["board", "engine", "bots", "sim", "viewer"]
+packages = ["board", "engine", "bots", "sim", "viewer", "train"]
 
 [tool.setuptools.package-data]
 board = ["connections.txt", "layout.txt"]

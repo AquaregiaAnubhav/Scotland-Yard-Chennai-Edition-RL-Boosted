@@ -6,3 +6,4 @@ __pycache__/
 memory.jsonl
 .numba_cache/
 .playwright-mcp/
+runs/
