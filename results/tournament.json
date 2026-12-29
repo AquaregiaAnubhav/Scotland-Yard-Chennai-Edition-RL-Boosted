@@ -1,0 +1,187 @@
+{
+ "code": "000d0e80b3603e08",
+ "results": {
+  "random": {
+   "random": {
+    "games": 20000,
+    "police": 6222
+   },
+   "runner": {
+    "games": 20000,
+    "police": 11
+   },
+   "ghost": {
+    "games": 20000,
+    "police": 19
+   },
+   "search-light": {
+    "games": 600,
+    "police": 17
+   },
+   "search-medium": {
+    "games": 200,
+    "police": 5
+   },
+   "search-heavy": {
+    "games": 100,
+    "police": 3
+   }
+  },
+  "chaser": {
+   "random": {
+    "games": 20000,
+    "police": 19954
+   },
+   "runner": {
+    "games": 20000,
+    "police": 14692
+   },
+   "ghost": {
+    "games": 20000,
+    "police": 13848
+   },
+   "search-light": {
+    "games": 600,
+    "police": 113
+   },
+   "search-medium": {
+    "games": 200,
+    "police": 30
+   },
+   "search-heavy": {
+    "games": 100,
+    "police": 9
+   }
+  },
+  "net": {
+   "random": {
+    "games": 20000,
+    "police": 19982
+   },
+   "runner": {
+    "games": 20000,
+    "police": 15911
+   },
+   "ghost": {
+    "games": 20000,
+    "police": 15248
+   },
+   "search-light": {
+    "games": 600,
+    "police": 85
+   },
+   "search-medium": {
+    "games": 200,
+    "police": 25
+   },
+   "search-heavy": {
+    "games": 100,
+    "police": 10
+   }
+  },
+  "blocker": {
+   "random": {
+    "games": 20000,
+    "police": 19993
+   },
+   "runner": {
+    "games": 20000,
+    "police": 15963
+   },
+   "ghost": {
+    "games": 20000,
+    "police": 15465
+   },
+   "search-light": {
+    "games": 600,
+    "police": 150
+   },
+   "search-medium": {
+    "games": 200,
+    "police": 35
+   },
+   "search-heavy": {
+    "games": 100,
+    "police": 15
+   }
+  },
+  "search-light": {
+   "random": {
+    "games": 600,
+    "police": 600
+   },
+   "runner": {
+    "games": 600,
+    "police": 590
+   },
+   "ghost": {
+    "games": 600,
+    "police": 585
+   },
+   "search-light": {
+    "games": 600,
+    "police": 297
+   },
+   "search-medium": {
+    "games": 200,
+    "police": 86
+   },
+   "search-heavy": {
+    "games": 100,
+    "police": 47
+   }
+  },
+  "search-medium": {
+   "random": {
+    "games": 200,
+    "police": 200
+   },
+   "runner": {
+    "games": 200,
+    "police": 198
+   },
+   "ghost": {
+    "games": 200,
+    "police": 200
+   },
+   "search-light": {
+    "games": 200,
+    "police": 121
+   },
+   "search-medium": {
+    "games": 200,
+    "police": 103
+   },
+   "search-heavy": {
+    "games": 100,
+    "police": 45
+   }
+  },
+  "search-heavy": {
+   "random": {
+    "games": 100,
+    "police": 100
+   },
+   "runner": {
+    "games": 100,
+    "police": 100
+   },
+   "ghost": {
+    "games": 100,
+    "police": 100
+   },
+   "search-light": {
+    "games": 100,
+    "police": 70
+   },
+   "search-medium": {
+    "games": 100,
+    "police": 58
+   },
+   "search-heavy": {
+    "games": 100,
+    "police": 62
+   }
+  }
+ }
+}

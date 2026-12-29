@@ -12,7 +12,7 @@ does not include the published board's artwork.
 - [x] 1. Board and rules
 - [x] 2. Simple bots and fast simulation
 - [x] 3. Viewer
-- [ ] 4. Tree search and tournament
+- [x] 4. Tree search and tournament
 - [ ] 5. Train the fugitive
 - [ ] 6. Learning tools
 - [ ] 7. Train both sides
