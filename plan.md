@@ -250,7 +250,7 @@ The alternatives are in [A2](#a2-engine).
 
 These ticket rules apply only to the tree-search bot. The learned Mr. X is free to discover its own.
 
-**Mixed teams:** each officer moves using their own strategy. A tree-search officer assumes its teammates follow a simple strategy while it plans.
+**Mixed teams:** each officer moves using their own strategy. A tree-search officer plans as if its teammates will also look for the best team move.
 
 **Published results for reference**
 - Tree-search police against tree-search Mr. X, both at 1 second per move: police won 81.2%.

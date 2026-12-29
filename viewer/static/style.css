@@ -103,6 +103,21 @@ form button { width: 100%; margin-top: 6px; }
 .split .police { background: #2f62ad; } .split .fugitive { background: var(--ink); }
 #result p { color: var(--ink); } #result .problem, .problem { color: #a3241c; }
 #result button { margin: 8px 8px 0 0; }
+#result:not(:empty) { margin-bottom: 12px; }
+#open-tournament { width: 100%; margin-top: 10px; }
+#running { margin-top: 12px; }
+progress { width: 100%; height: 10px; accent-color: var(--ink); }
+#progress-text { flex: 1; align-self: center; }
+dialog { border: 0; border-radius: 6px; padding: 24px 28px; color: var(--ink); background: var(--panel);
+  max-width: min(960px, 95vw); }
+dialog::backdrop { background: #1d3345aa; }
+dialog p { max-width: 68ch; }
+table { border-collapse: separate; border-spacing: 3px; margin: 16px 0; }
+th { text-align: left; font-weight: 600; padding: 4px 10px 4px 0; }
+thead th { text-align: center; padding: 4px; min-width: 92px; }
+td { padding: 0; }
+td button { width: 100%; border: 0; border-radius: 3px; min-height: 38px; }
+td button.toughest { outline: 3px solid var(--lamp); outline-offset: -3px; }
 #saved-list { list-style: none; padding: 0; margin: 10px 0 0; }
 #saved-list li { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; padding: 4px 0; font-size: 14px; }
 

@@ -5,7 +5,8 @@ const TICKETS = ["taxi", "bus", "underground", "black"];
 const TICKET_NAMES = ["Taxi", "Bus", "Underground", "Black", "Double move"];
 const OFFICER_COLOURS = ["#2467c9", "#c8431f", "#3b7d23", "#7a45b8", "#0e7c93"];
 const BOT_NAMES = { random: "Random", chaser: "Chaser", net: "Net", blocker: "Blocker",
-                    runner: "Runner", ghost: "Ghost" };
+                    runner: "Runner", ghost: "Ghost", "search-light": "Search, light",
+                    "search-medium": "Search, medium", "search-heavy": "Search, heavy" };
 const SAVED = "saved-games";
 
 let board, spots, game = null, frame = null, playing = false, movedAt = 0;
@@ -345,12 +346,76 @@ function buildForm() {
   };
 }
 
+/* Show progress until the simulation ends. Gives its report, or null if it was cancelled. */
+async function watchJob(job) {
+  const began = performance.now();
+  $("cancel").disabled = false;
+  $("cancel").onclick = () => { $("cancel").disabled = true; ask(`api/jobs/${job}/cancel`, {}).catch(problem); };
+  try {
+    for (;;) {
+      const s = await ask(`api/jobs/${job}`);
+      if (s.error) throw new Error(s.error);
+      if (!s.running) return s.report;
+      const waited = (performance.now() - began) / 1000, left = waited * (s.games - s.done) / s.done;
+      $("running").hidden = waited < 0.3;   // quick runs finish before this would be readable
+      $("progress").value = s.done / s.games;
+      $("progress-text").textContent = !s.done ? "Starting"
+        : `${s.done.toLocaleString()} played, ${left < 90 ? plural(Math.ceil(left), "second") : plural(Math.ceil(left / 60), "minute")} left`;
+      await new Promise(done => setTimeout(done, 150));
+    }
+  } finally { $("running").hidden = true; }
+}
+
+async function openTournament() {
+  let t;
+  try { t = await ask("api/tournament"); } catch (error) { return problem(error); }
+  const table = $("tournament-table"), rows = Object.entries(t.results);
+  table.replaceChildren();
+  $("tournament-note").textContent = rows.length && t.missing
+    ? `${plural(t.missing, "pairing")} still to play. Choose a square to load that line-up.`
+    : rows.length ? `Toughest police: ${BOT_NAMES[t.toughest[0]]}, judged by their worst match-up. Choose a square to load that line-up.`
+    : "No results yet. Run python -m sim --tournament to play every pairing.";
+  if (rows.length) {
+    const fugitives = board.fugitive.filter(f => rows.some(([, row]) => row[f]));
+    const head = make("tr", "", undefined, make("thead", "", undefined, table));
+    make("th", "", "Police", head);
+    for (const f of fugitives) make("th", "", BOT_NAMES[f], head);
+    const body = make("tbody", "", undefined, table);
+    for (const [p, row] of rows) {
+      const tr = make("tr", "", undefined, body);
+      make("th", "", BOT_NAMES[p], tr);
+      for (const f of fugitives) {
+        const cell = make("td", "", undefined, tr), r = row[f];
+        if (!r) continue;
+        const rate = r.police / r.games, button = make("button", "", `${Math.round(100 * rate)}%`, cell);
+        button.style.background = `color-mix(in srgb, #2f62ad ${Math.round(100 * rate)}%, #fff)`;
+        button.style.color = rate > 0.55 ? "#fff" : "var(--ink)";
+        button.title = `${BOT_NAMES[p]} against ${BOT_NAMES[f]}: police won ${r.police.toLocaleString()} of ${plural(r.games, "game")}`;
+        button.classList.toggle("toughest", p === t.toughest?.[0] && f === t.toughest[1]);
+        button.onclick = () => {
+          $("everyone").value = p;
+          $("everyone").dispatchEvent(new Event("change"));
+          $("fugitive").value = f;
+          $("tournament").close();
+        };
+      }
+    }
+  }
+  $("tournament").showModal();
+}
+
 async function runMany() {
   const lineUp = readLineUp(), out = $("result");
   $("simulate").disabled = true;
-  out.replaceChildren(make("p", "", "Playing..."));
+  out.replaceChildren();
   try {
-    const r = await ask("api/simulate", { ...lineUp, games: +$("games").value });
+    const { job } = await ask("api/simulate", { ...lineUp, games: +$("games").value });
+    const r = await watchJob(job);
+    if (!r) {
+      out.replaceChildren(make("p", "", "Cancelled."));
+      $("simulate").disabled = false;
+      return;
+    }
     const bar = make("div", "split");
     for (const side of ["police", "fugitive"]) make("div", side, undefined, bar).style.width = percent(r[side].wins / r.games);
     const line = (name, s) => make("p", "", `${name} won ${percent(s.wins / r.games)} (likely ${percent(s.low)} to ${percent(s.high)})`);
@@ -405,8 +470,10 @@ async function main() {
   $("fog").onchange = () => frame && showMap(frame);
   $("simulate").onclick = runMany;
   $("save").onclick = saveGame;
+  $("open-tournament").onclick = openTournament;
+  $("close-tournament").onclick = () => $("tournament").close();
   document.addEventListener("keydown", e => {
-    if (e.target.closest("input, select, button")) return;
+    if (e.target.closest("input, select, button, dialog")) return;
     if (e.key === " ") { e.preventDefault(); togglePlay(); }
     if (e.key === "ArrowLeft") stepBy(-1);
     if (e.key === "ArrowRight") stepBy(1);

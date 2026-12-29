@@ -9,23 +9,27 @@ from engine import (BLACK, DOUBLE, FUGITIVE, ONGOING, action, decode, game_from,
 from engine.rng import seeded
 
 FAR = (190, 191, 192, 193, 194)
-THINKING_POLICE = [name for name in POLICE_BOTS if name != "random"]
+# The three search strengths share one implementation, so the lightest stands in for all.
+HEAVIER = ("search-medium", "search-heavy")
+POLICE = [name for name in POLICE_BOTS if name not in HEAVIER]
+FUGITIVES = [name for name in FUGITIVE_BOTS if name not in HEAVIER]
+THINKING_POLICE = [name for name in POLICE if name != "random"]
 
 
 def closest(station, police):
     return min(DISTANCE[station, p] for p in police)
 
 
-@pytest.mark.parametrize("police", POLICE_BOTS)
-@pytest.mark.parametrize("fugitive", FUGITIVE_BOTS)
+@pytest.mark.parametrize("police", POLICE)
+@pytest.mark.parametrize("fugitive", FUGITIVES)
 def test_every_bot_always_plays_a_legal_move(police, fugitive):
-    for seed in range(15):
+    for seed in range(2 if "search-light" in (police, fugitive) else 15):
         game, rng = new_game(seed), seeded(seed)
         while game.winner == ONGOING:
             game = play(game, choose(game, fugitive if game.turn == FUGITIVE else police, rng))
 
 
-@pytest.mark.parametrize("bot", POLICE_BOTS)
+@pytest.mark.parametrize("bot", POLICE)
 def test_police_cannot_tell_where_the_fugitive_really_is(bot):
     places = {60, 76, 100, 128, 140}
     for seed in range(20):
@@ -86,13 +90,13 @@ def test_runner_keeps_the_closest_officer_as_far_away_as_possible():
 CORNERED = dict(fugitive=2, police=(11, 9) + FAR[2:])
 
 
-@pytest.mark.parametrize("bot", ["runner", "ghost"])
+@pytest.mark.parametrize("bot", ["runner", "ghost", "search-light"])
 def test_fugitive_saves_doubles_for_emergencies(bot):
     assert not decode(choose(game_from(fugitive=100, police=FAR), bot, seeded(0)))[2]
     assert decode(choose(game_from(**CORNERED), bot, seeded(0)))[2]
 
 
-@pytest.mark.parametrize("bot", ["runner", "ghost"])
+@pytest.mark.parametrize("bot", ["runner", "ghost", "search-light"])
 def test_double_move_ends_somewhere_safe(bot):
     game, rng = game_from(**CORNERED), seeded(0)
     game = play(game, choose(game, bot, rng))

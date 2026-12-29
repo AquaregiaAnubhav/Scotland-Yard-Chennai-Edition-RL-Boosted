@@ -2,9 +2,12 @@
 from bots import core
 from engine import FUGITIVE
 
+_SEARCH = {"search-light": core.SEARCH_LIGHT, "search-medium": core.SEARCH_MEDIUM,
+           "search-heavy": core.SEARCH_HEAVY}
 POLICE_BOTS = {"random": core.RANDOM, "chaser": core.CHASER, "net": core.NET,
-               "blocker": core.BLOCKER}
-FUGITIVE_BOTS = {"random": core.RANDOM, "runner": core.RUNNER, "ghost": core.GHOST}
+               "blocker": core.BLOCKER, **_SEARCH}
+FUGITIVE_BOTS = {"random": core.RANDOM, "runner": core.RUNNER, "ghost": core.GHOST,
+                 **_SEARCH}
 
 
 def bot_number(name, side):

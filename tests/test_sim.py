@@ -5,7 +5,7 @@ import pytest
 from bots import choose
 from engine import FUGITIVE, FUGITIVE_WINS, ONGOING, POLICE_WIN, new_game, play
 from engine.rng import seeded
-from sim import ENDINGS, margin, simulate
+from sim import ENDINGS, Cancelled, margin, simulate, tournament
 from sim.__main__ import main
 
 MIXED = ["net", "chaser", "blocker", "random", "net"]
@@ -89,6 +89,45 @@ def test_command_line(capsys):
     main(["--games", "100", "--police", ",".join(MIXED), "--fugitive", "ghost"])
     out = capsys.readouterr().out
     assert "Police won" in out and "Fugitive won" in out and "100 games" in out
+
+
+def test_progress_reaches_the_end_and_changes_nothing():
+    seen = []
+    watched = simulate(5000, "net", "ghost", seed=3, on_progress=lambda done: seen.append(done) or True)
+    plain = simulate(5000, "net", "ghost", seed=3)
+    assert seen == sorted(seen) and seen[-1] == 5000 and len(seen) > 1
+    assert np.array_equal(watched.winners, plain.winners)
+    assert np.array_equal(watched.rounds, plain.rounds)
+
+
+def test_a_run_can_be_cancelled():
+    with pytest.raises(Cancelled):
+        simulate(10**6, "net", "ghost", on_progress=lambda done: False)
+
+
+def test_tournament_is_saved_and_can_be_resumed(tmp_path):
+    path, played = tmp_path / "t.json", []
+    games = lambda police, fugitive: 50
+    pairs = dict(police=["net", "blocker"], fugitives=["runner", "ghost"])
+    tournament.run(path, games=games, on_pair=lambda p, f, _: played.append((p, f)), **pairs)
+    assert len(played) == 4
+    saved = tournament.load(path)
+    expected = simulate(50, "net", "ghost", tournament.SEED).police_wins
+    assert saved["net"]["ghost"] == {"games": 50, "police": expected}
+    tournament.run(path, games=games, on_pair=lambda p, f, _: played.append((p, f)), **pairs)
+    assert len(played) == 4                                   # nothing was played again
+
+
+def test_tournament_forgets_results_from_older_code(tmp_path):
+    path = tmp_path / "t.json"
+    path.write_text('{"code": "old", "results": {"net": {"ghost": {"games": 1, "police": 1}}}}')
+    assert tournament.load(path, current_only=True) == {}
+
+
+def test_toughest_police_are_judged_by_their_worst_match_up():
+    results = {"a": {"x": {"games": 100, "police": 95}, "y": {"games": 100, "police": 40}},
+               "b": {"x": {"games": 100, "police": 80}, "y": {"games": 100, "police": 60}}}
+    assert tournament.toughest(results) == ("b", "y")
 
 
 def test_command_line_table_covers_every_pairing(capsys):

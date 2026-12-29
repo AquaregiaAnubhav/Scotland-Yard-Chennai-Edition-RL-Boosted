@@ -50,7 +50,12 @@
       </select>
       <button id="simulate">Run</button>
     </div>
+    <div id="running" hidden>
+      <progress id="progress" max="1" value="0" aria-label="Games finished"></progress>
+      <div class="row"><span id="progress-text"></span><button id="cancel">Cancel</button></div>
+    </div>
     <div id="result" aria-live="polite"></div>
+    <button id="open-tournament">Compare all strategies</button>
   </section>
   <section id="saved">
     <h2>Saved games</h2>
@@ -58,6 +63,12 @@
     <ul id="saved-list"></ul>
   </section>
 </aside>
+<dialog id="tournament" aria-labelledby="tournament-title">
+  <h1 id="tournament-title">How often the police win</h1>
+  <p id="tournament-note"></p>
+  <table id="tournament-table"></table>
+  <button id="close-tournament" class="primary">Close</button>
+</dialog>
 <script src="app.js"></script>
 </body>
 </html>

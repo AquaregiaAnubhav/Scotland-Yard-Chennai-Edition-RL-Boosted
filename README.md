@@ -53,6 +53,7 @@ to watch. The server only accepts connections from this computer.
     .venv\Scripts\python -m sim --games 1000 --police net --fugitive ghost
     .venv\Scripts\python -m sim --games 1000 --police net,net,chaser,blocker,random
     .venv\Scripts\python -m sim --games 10000 --table
+    .venv\Scripts\python -m sim --tournament
 
 | Police | Idea |
 |---|---|
@@ -60,12 +61,18 @@ to watch. The server only accepts connections from this computer.
 | `chaser` | guess one possible location and head for it |
 | `net` | get close to every possible location |
 | `blocker` | cover the places teammates are not covering |
+| `search-light`, `-medium`, `-heavy` | play out 1,000, 5,000 or 20,000 futures before each move |
 
 | Fugitive | Idea |
 |---|---|
 | `random` | any legal move |
 | `runner` | stay as far as possible from the nearest officer |
 | `ghost` | stay out of reach, then keep the most hiding places open |
+| `search-light`, `-medium`, `-heavy` | play out 1,000, 5,000 or 20,000 futures before each move |
+
+`--table` compares the quick strategies. `--tournament` plays every pairing, including the
+slow searches, and saves each result to `results/tournament.json`. If it is stopped, it
+carries on from there. The viewer shows the results under "Compare all strategies".
 
 Police strategies never receive the fugitive's real location. Heavy work runs only on
 the processor's performance cores (`engine/cores.py`). After any code change, the first

@@ -1,17 +1,20 @@
 """The viewer must show the real game, and must not leak what it says is hidden."""
 import json
 import threading
+import time
 import urllib.error
 import urllib.request
 
 import pytest
 
+from bots import FUGITIVE_BOTS, POLICE_BOTS
 from engine import FUGITIVE_WINS, REVEAL_ROUNDS, game_from
-from sim import simulate
+from sim import simulate, tournament
 from viewer.match import Match
-from viewer.server import make_server
+from viewer.server import make_server, tournament_summary
 
 TEAM = ["net", "chaser", "blocker", "random", "net"]
+SEARCH = ["search-light", "search-medium", "search-heavy"]
 
 
 def all_frames(match, show):
@@ -113,8 +116,8 @@ def test_page_and_its_files_are_served(site):
 def test_board_description(site):
     board = ask(site + "/api/board")
     assert len(board["stations"]) == 199 and len(board["links"]) == 467
-    assert board["police"] == ["random", "chaser", "net", "blocker"]
-    assert board["fugitive"] == ["random", "runner", "ghost"]
+    assert board["police"] == ["random", "chaser", "net", "blocker", *SEARCH]
+    assert board["fugitive"] == ["random", "runner", "ghost", *SEARCH]
 
 
 def test_playing_a_game_over_the_network(site):
@@ -130,8 +133,16 @@ def test_a_seed_is_chosen_when_none_is_given(site):
     assert ask(site + "/api/games", line_up)["seed"] != ask(site + "/api/games", line_up)["seed"]
 
 
+def finish(site, body):
+    """Start a simulation and wait for its last progress report."""
+    job = ask(site + "/api/simulate", body)["job"]
+    while (state := ask(f"{site}/api/jobs/{job}"))["running"]:
+        time.sleep(0.02)
+    return state
+
+
 def test_simulation_offers_games_to_watch(site):
-    r = ask(site + "/api/simulate", {"police": ["net"] * 5, "fugitive": "ghost", "games": 1000})
+    r = finish(site, {"police": ["net"] * 5, "fugitive": "ghost", "games": 1000})["report"]
     assert r["police"]["wins"] + r["fugitive"]["wins"] == r["games"] == 1000
     for side in ("police", "fugitive"):
         assert r[side]["low"] < r[side]["wins"] / 1000 < r[side]["high"]
@@ -142,14 +153,60 @@ def test_simulation_offers_games_to_watch(site):
 def test_simulations_at_the_same_time_do_not_clash(site):
     body = {"police": ["net"] * 5, "fugitive": "ghost", "games": 3000, "seed": 1}
     results = []
-    threads = [threading.Thread(target=lambda: results.append(ask(site + "/api/simulate", body)))
+    threads = [threading.Thread(target=lambda: results.append(finish(site, body)["report"]))
                for _ in range(6)]
     [t.start() for t in threads]
     [t.join() for t in threads]
     assert len(results) == 6 and all(r == results[0] for r in results)
 
 
+def test_a_long_simulation_shows_progress_and_can_be_cancelled(site):
+    body = {"police": ["search-light"] * 5, "fugitive": "ghost", "games": 100_000}
+    job = ask(site + "/api/simulate", body)["job"]
+    while (state := ask(f"{site}/api/jobs/{job}"))["done"] == 0:
+        assert state["running"]
+        time.sleep(0.05)
+    assert 0 < state["done"] < state["games"] == 100_000
+    ask(f"{site}/api/jobs/{job}/cancel", {})
+    while (state := ask(f"{site}/api/jobs/{job}"))["running"]:
+        time.sleep(0.05)
+    assert state["cancelled"] and state["report"] is None and state["done"] < 100_000
+
+
+def test_a_waiting_simulation_can_be_cancelled(site):
+    slow = {"police": ["search-light"] * 5, "fugitive": "ghost", "games": 100_000}
+    first, second = (ask(site + "/api/simulate", slow)["job"] for _ in range(2))
+    for job in (second, first):
+        ask(f"{site}/api/jobs/{job}/cancel", {})
+    for job in (first, second):
+        while (state := ask(f"{site}/api/jobs/{job}"))["running"]:
+            time.sleep(0.05)
+        assert state["cancelled"]
+
+
+def test_tournament_results_are_shown(tmp_path, monkeypatch):
+    path = tmp_path / "t.json"
+    monkeypatch.setattr(tournament, "RESULTS", path)
+    assert tournament_summary() == {"results": {}, "toughest": None, "missing": 42}
+    tournament.run(path, police=["net"], fugitives=["ghost"], games=lambda p, f: 50)
+    summary = tournament_summary()
+    assert summary["results"]["net"]["ghost"]["games"] == 50
+    assert summary["missing"] == 41 and summary["toughest"] is None  # too early to say
+
+
+def test_toughest_police_are_named_once_every_pairing_is_played(tmp_path, monkeypatch):
+    path = tmp_path / "t.json"
+    row = {f: {"games": 10, "police": 5} for f in FUGITIVE_BOTS}
+    results = {p: dict(row) for p in POLICE_BOTS}
+    results["net"] = {f: {"games": 10, "police": 8} for f in FUGITIVE_BOTS}
+    path.write_text(json.dumps({"code": "any", "results": results}))
+    monkeypatch.setattr(tournament, "RESULTS", path)
+    assert tournament_summary()["toughest"][0] == "net"
+
+
 @pytest.mark.parametrize("path, body, code", [
+    ("/api/jobs/999999", None, 404),
+    ("/api/jobs/999999/cancel", {}, 404),
     ("/api/games", {"police": ["net"] * 4, "fugitive": "ghost"}, 400),
     ("/api/games", {"police": ["nonsense"] * 5, "fugitive": "ghost"}, 400),
     ("/api/games", {"police": ["net"] * 5}, 400),

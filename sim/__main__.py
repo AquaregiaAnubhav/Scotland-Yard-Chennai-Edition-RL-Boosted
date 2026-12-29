@@ -3,7 +3,7 @@ import argparse
 import time
 
 from bots import FUGITIVE_BOTS, POLICE_BOTS
-from sim import margin, simulate
+from sim import margin, simulate, tournament
 
 
 def _line(label, wins, games):
@@ -21,11 +21,33 @@ def _report(result, seconds):
 
 
 def _table(games, seed):
-    print(f"Fugitive win rate, {games:,} games per pairing\n")
-    print(f"{'police':<10}" + "".join(f"{f:>10}" for f in FUGITIVE_BOTS))
-    for police in POLICE_BOTS:
-        rates = [simulate(games, police, f, seed).fugitive_wins / games for f in FUGITIVE_BOTS]
-        print(f"{police:<10}" + "".join(f"{rate:>10.1%}" for rate in rates))
+    """The quick bots only. The tournament covers the slower ones."""
+    police = [p for p in POLICE_BOTS if not p.startswith("search")]
+    fugitives = [f for f in FUGITIVE_BOTS if not f.startswith("search")]
+    print(f"{games:,} games per pairing")
+    _print_rates({p: {f: {"games": games, "police": simulate(games, p, f, seed).police_wins}
+                      for f in fugitives} for p in police})
+
+
+def _print_rates(results):
+    columns = list(next(iter(results.values())))
+    print("\nHow often Mr. X escapes\n")
+    print(f"{'police':<15}" + "".join(f"{f:>15}" for f in columns))
+    for police, row in results.items():
+        rates = (1 - r["police"] / r["games"] for r in row.values())
+        print(f"{police:<15}" + "".join(f"{rate:>15.1%}" for rate in rates))
+
+
+def _tournament():
+    start = time.perf_counter()
+
+    def report(police, fugitive, result):
+        print(f"{time.perf_counter() - start:7.0f} s  {police} against {fugitive}: police won "
+              f"{result.police_wins:,} of {result.games:,}", flush=True)
+    results = tournament.run(on_pair=report)
+    _print_rates(results)
+    best, rival = tournament.toughest(results)
+    print(f"\nToughest police: {best}. Their hardest opponent is {rival}.")
 
 
 def main(argv=None):
@@ -35,10 +57,14 @@ def main(argv=None):
                         help=f"one strategy, or five separated by commas: {', '.join(POLICE_BOTS)}")
     parser.add_argument("--fugitive", default="ghost", help=", ".join(FUGITIVE_BOTS))
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--table", action="store_true", help="play every pairing")
+    parser.add_argument("--table", action="store_true", help="compare the quick strategies")
+    parser.add_argument("--tournament", action="store_true",
+                        help="play every pairing and save the results (slow, can be resumed)")
     args = parser.parse_args(argv)
     if args.games < 1:
         parser.error("--games must be at least 1")
+    if args.tournament:
+        return _tournament()
     if args.table:
         return _table(args.games, args.seed)
     team = args.police.split(",")

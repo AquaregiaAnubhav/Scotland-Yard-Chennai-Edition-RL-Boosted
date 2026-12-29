@@ -10,20 +10,24 @@ from urllib.parse import parse_qs, urlsplit
 
 import numpy as np
 
-from board import (CONNECTIONS, MAP_HEIGHT, MAP_POSITIONS, MAP_WIDTH, TRANSPORT_NAMES)
+from board import CONNECTIONS, MAP_HEIGHT, MAP_POSITIONS, MAP_WIDTH, TRANSPORT_NAMES
+from bots import bot_number
 from engine import FUGITIVE_WINS, POLICE_WIN, REVEAL_ROUNDS
-from sim import margin, simulate
+from sim import Cancelled, line_up, margin, simulate, tournament
 from viewer.match import FUGITIVE_BOTS, POLICE_BOTS, Match
 
 _STATIC = Path(__file__).with_name("static")
 _FILES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
           "/style.css": ("style.css", "text/css")}
 _FRAME = re.compile(r"/api/games/(\d+)/frames/(\d+)")
+_JOB = re.compile(r"/api/jobs/(\d+)")
+_CANCEL = re.compile(r"/api/jobs/(\d+)/cancel")
 _LOCAL_NAMES = {"127.0.0.1", "localhost"}
 MAX_SIMULATED = 1_000_000
 MAX_SEED = 2**31 - 1
 MAX_BODY = 10_000
 KEPT_GAMES = 50
+KEPT_JOBS = 50
 
 BOARD = {
     "width": MAP_WIDTH, "height": MAP_HEIGHT,
@@ -88,6 +92,65 @@ def _simulation_report(result):
             "fugitive": side(FUGITIVE_WINS, result.fugitive_wins)}
 
 
+class _Jobs:
+    """Simulations, run one at a time in the background. Each uses every fast core."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._turn = threading.Lock()
+        self._jobs = OrderedDict()
+        self._next = 1
+
+    def start(self, games, police, fugitive, seed):
+        line_up(police)  # refuse mistakes now rather than in the background
+        bot_number(fugitive, "fugitive")
+        job = {"running": True, "cancelled": False, "done": 0, "games": games, "report": None,
+               "error": None}
+        with self._lock:
+            number, self._next = self._next, self._next + 1
+            self._jobs[number] = job
+            for old in [n for n, j in self._jobs.items() if not j["running"]][:-KEPT_JOBS]:
+                del self._jobs[old]
+        threading.Thread(target=self._run, args=(job, games, police, fugitive, seed),
+                         daemon=True).start()
+        return number
+
+    def _run(self, job, *line):
+        def progress(done):
+            job["done"] = done
+            return not job["cancelled"]
+        try:
+            with self._turn:
+                if not job["cancelled"]:
+                    result = simulate(*line, on_progress=progress)
+                    job["report"] = _simulation_report(result)
+        except Cancelled:
+            pass
+        except Exception as problem:  # show it on the page instead of waiting for ever
+            job["error"] = f"The simulation failed: {problem}"
+        finally:
+            job["running"] = False
+
+    def state(self, number):
+        with self._lock:
+            if number not in self._jobs:
+                raise Refused(404, "This simulation is no longer available.")
+            return self._jobs[number]
+
+    def cancel(self, number):
+        job = self.state(number)
+        if job["running"]:
+            job["cancelled"] = True
+        return job
+
+
+def tournament_summary():
+    results = tournament.load(tournament.RESULTS)
+    missing = sum(f not in results.get(p, {}) for p in POLICE_BOTS for f in FUGITIVE_BOTS)
+    return {"results": results, "missing": missing,
+            "toughest": None if missing else list(tournament.toughest(results))}
+
+
 class _Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -124,6 +187,11 @@ class _Handler(BaseHTTPRequestHandler):
             return 200, kind, (_STATIC / name).read_bytes()
         if url.path == "/api/board":
             return self._json(BOARD)
+        if url.path == "/api/tournament":
+            return self._json(tournament_summary())
+        job = _JOB.fullmatch(url.path)
+        if job:
+            return self._json(self.server.jobs.state(int(job[1])))
         wanted = _FRAME.fullmatch(url.path)
         if wanted:
             show = parse_qs(url.query).get("show") == ["1"]
@@ -134,6 +202,9 @@ class _Handler(BaseHTTPRequestHandler):
     def _post(self):
         body = self._body()
         path = urlsplit(self.path).path
+        cancelled = _CANCEL.fullmatch(path)
+        if cancelled:
+            return self._json(self.server.jobs.cancel(int(cancelled[1])))
         try:
             police, fugitive = body["police"], body["fugitive"]
             seed = _whole_number(body, "seed", 0, MAX_SEED, secrets.randbelow(10**9))
@@ -142,8 +213,7 @@ class _Handler(BaseHTTPRequestHandler):
                                    "seed": seed})
             if path == "/api/simulate":
                 games = _whole_number(body, "games", 1, MAX_SIMULATED)
-                with self.server.simulating:  # one parallel job at a time
-                    return self._json(_simulation_report(simulate(games, police, fugitive, seed)))
+                return self._json({"job": self.server.jobs.start(games, police, fugitive, seed)})
         except KeyError as missing:
             raise Refused(400, f"missing {missing}") from None
         except (TypeError, ValueError) as problem:
@@ -177,5 +247,5 @@ class _Server(ThreadingHTTPServer):
 def make_server(port):
     server = _Server(("127.0.0.1", port), _Handler)
     server.games = _Games()
-    server.simulating = threading.Lock()
+    server.jobs = _Jobs()
     return server

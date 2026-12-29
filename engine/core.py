@@ -151,18 +151,51 @@ def _only_possible(s, station):
 
 
 @njit
-def _begin_fugitive_turn(s, scratch):
+def _fugitive_can_move(s):
+    for t in range(4):
+        if s[FUGITIVE_TICKETS + BLACK] <= 0 and (t == BOAT or s[FUGITIVE_TICKETS + t] <= 0):
+            continue
+        for k in range(NEIGHBOUR_COUNT[s[POS], t]):
+            if not _officer_on(s, NEIGHBOURS[s[POS], t, k]):
+                return True
+    return False
+
+
+@njit
+def _any_officer_can_move(s):
+    for officer in range(1, OFFICERS + 1):
+        here = s[POS + officer]
+        for t in range(3):
+            if s[POLICE_TICKETS + (officer - 1) * 3 + t] > 0:
+                for k in range(NEIGHBOUR_COUNT[here, t]):
+                    if not _officer_on(s, NEIGHBOURS[here, t, k]):
+                        return True
+    return False
+
+
+@njit
+def _begin_fugitive_turn(s):
     s[TURN] = FUGITIVE
     if s[ROUND] >= ROUNDS:
         s[WINNER] = FUGITIVE_WINS
-    elif _fugitive_actions(s, scratch) == 0:
+    elif not _fugitive_can_move(s):
         s[WINNER] = POLICE_WIN
 
 
 @njit
 def apply(s, a):
     """Play legal action `a`, changing `s` in place."""
-    scratch = np.empty(MAX_LEGAL, dtype=np.int16)
+    _move(s, a, True)
+
+
+@njit
+def apply_fast(s, a):
+    """The same without tracking possible places, so `s` may stop short of POSSIBLE."""
+    _move(s, a, False)
+
+
+@njit
+def _move(s, a, track):
     mover = s[TURN]
     station, ticket, double = a // 8 + 1, (a % 8) // 2, a % 2
 
@@ -174,17 +207,17 @@ def apply(s, a):
         s[LOG_DOUBLE + s[ROUND]] = double
         s[ROUND] += 1
         s[MID_DOUBLE] = double
-        _spread_possible(s, ticket)
+        if track:
+            _spread_possible(s, ticket)
         if _IS_REVEAL[s[ROUND]]:
-            _only_possible(s, station)
+            if track:
+                _only_possible(s, station)
             s[LAST_SEEN] = station
             s[LAST_SEEN_ROUND] = s[ROUND]
         if not double:
             s[TURN] = 1
-            for officer in range(1, OFFICERS + 1):
-                if _officer_actions(s, officer, scratch) > 0:
-                    return
-            s[WINNER] = FUGITIVE_WINS
+            if not _any_officer_can_move(s):
+                s[WINNER] = FUGITIVE_WINS
         return
 
     if a != PASS:
@@ -192,14 +225,16 @@ def apply(s, a):
         s[POLICE_TICKETS + (mover - 1) * 3 + ticket] -= 1
         s[FUGITIVE_TICKETS + ticket] += 1
         if station == s[POS]:
-            _only_possible(s, station)
+            if track:
+                _only_possible(s, station)
             s[WINNER] = POLICE_WIN
             return
-        s[POSSIBLE + station] = 0
+        if track:
+            s[POSSIBLE + station] = 0
     if mover < OFFICERS:
         s[TURN] = mover + 1
     else:
-        _begin_fugitive_turn(s, scratch)
+        _begin_fugitive_turn(s)
 
 
 @njit
@@ -220,5 +255,5 @@ def deal(r):
         s[POSSIBLE + station] = 1
     for i in range(1, OFFICERS + 1):
         s[POSSIBLE + s[POS + i]] = 0
-    _begin_fugitive_turn(s, np.empty(MAX_LEGAL, dtype=np.int16))
+    _begin_fugitive_turn(s)
     return s

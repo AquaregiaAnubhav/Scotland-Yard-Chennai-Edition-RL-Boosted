@@ -15,9 +15,12 @@ ROOT = Path(__file__).resolve().parent.parent
 _SOURCES = ("board/*.py", "board/*.txt", "engine/*.py", "bots/*.py", "sim/*.py")
 
 
-def source_digest(root):
+def source_digest(root, only=None):
+    """A fingerprint of the compiled sources, or of just the folders named in `only`."""
     digest = hashlib.sha256()
     for pattern in _SOURCES:
+        if only and pattern.split("/")[0] not in only:
+            continue
         for path in sorted(Path(root).glob(pattern)):
             digest.update(path.name.encode())
             digest.update(path.read_bytes())

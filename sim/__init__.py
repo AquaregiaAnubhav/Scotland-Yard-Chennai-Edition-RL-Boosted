@@ -1,5 +1,6 @@
 """Run many games without graphics and count who wins."""
 import math
+import time
 from dataclasses import dataclass
 
 import numba
@@ -55,15 +56,34 @@ def line_up(police):
     return team
 
 
-def simulate(games, police, fugitive, seed=0, threads=None):
-    """Play `games` games. `police` is one strategy name, or a list of five."""
+class Cancelled(Exception):
+    pass
+
+
+def simulate(games, police, fugitive, seed=0, threads=None, on_progress=lambda done: True):
+    """Play `games` games. `police` is one strategy name, or a list of five.
+
+    `on_progress` is called a few times a second with the number of games finished.
+    Returning False stops the run and raises Cancelled.
+    """
     bots = np.array([bot_number(fugitive, "fugitive")]
                     + [bot_number(name, "police") for name in line_up(police)])
     threads = min(threads or DEFAULT_THREADS, numba.config.NUMBA_NUM_THREADS)
     before = numba.get_num_threads()
     numba.set_num_threads(threads)
     try:
-        return Result(seed, *core.play_batch(games, bots, seed))
+        parts, done, size = [], 0, threads
+        while done < games:
+            size = min(size, games - done)
+            start = time.perf_counter()
+            parts.append(core.play_batch(size, bots, seed + done))
+            done += size
+            if not on_progress(done):
+                raise Cancelled
+            # Aim for parts of about half a second, growing at most tenfold at a time.
+            speed = size / max(time.perf_counter() - start, 1e-6)
+            size = int(min(max(speed / 2, threads), size * 10))
+        return Result(seed, *(np.concatenate(column) for column in zip(*parts)))
     finally:
         numba.set_num_threads(before)
 
