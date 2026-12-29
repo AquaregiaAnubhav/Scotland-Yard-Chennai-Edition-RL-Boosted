@@ -1,0 +1,20 @@
+[project]
+name = "night-fare"
+version = "0.1.0"
+description = "A hidden-movement pursuit game: watch, simulate and train the fugitive"
+requires-python = ">=3.12"
+dependencies = ["numba==0.68.1", "numpy==2.5.5"]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0", "pytest-xdist==3.9.0"]
+
+[tool.setuptools]
+packages = ["board", "engine"]
+
+[tool.setuptools.package-data]
+board = ["connections.txt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-n 8"
