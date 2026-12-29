@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mr. X against the police</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1 31 16 16 31 1 16Z' fill='%23172a3a'/%3E%3Cpath d='m11 11 10 10m0-10L11 21' stroke='%23ffd46b' stroke-width='3.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <ol id="rounds" aria-label="Rounds and the tickets Mr. X has shown"></ol>
+  <div id="map-frame">
+    <svg id="map" role="img" aria-label="City map with 199 stations"></svg>
+    <div id="station-info" hidden></div>
+    <div id="legend" aria-hidden="true">
+      <span class="taxi">Taxi</span><span class="bus">Bus</span>
+      <span class="underground">Underground</span><span class="boat">Boat</span>
+    </div>
+  </div>
+  <div id="controls">
+    <button id="back" title="One move back (left arrow)">Back</button>
+    <button id="play" class="primary" title="Space">Pause</button>
+    <button id="step" title="One move forward (right arrow)">Step</button>
+    <label id="speed">Wait between moves
+      <input id="delay" type="range" min="0" max="10" step="0.1" value="1.5">
+      <output id="delay-text">1.5 s</output>
+    </label>
+    <label class="switch"><input id="show" type="checkbox" checked>Show Mr. X</label>
+    <label class="switch"><input id="fog" type="checkbox" checked>Fog</label>
+  </div>
+</main>
+<aside>
+  <section id="now" aria-live="polite"><h1 id="headline">Ready</h1><p id="detail"></p></section>
+  <section id="players"></section>
+  <form id="line-up">
+    <h2>Line-up</h2>
+    <label>Whole police team <select id="everyone"></select></label>
+    <div id="officers"></div>
+    <label>Mr. X <select id="fugitive"></select></label>
+    <button class="primary" id="start">Start new game</button>
+  </form>
+  <section id="many">
+    <h2>Play many games</h2>
+    <p>Uses the line-up above, without the map.</p>
+    <div class="row">
+      <select id="games" aria-label="Number of games">
+        <option value="100">100 games</option><option value="1000" selected>1,000 games</option>
+        <option value="10000">10,000 games</option><option value="100000">100,000 games</option>
+      </select>
+      <button id="simulate">Run</button>
+    </div>
+    <div id="result" aria-live="polite"></div>
+  </section>
+  <section id="saved">
+    <h2>Saved games</h2>
+    <button id="save">Save this game</button>
+    <ul id="saved-list"></ul>
+  </section>
+</aside>
+<script src="app.js"></script>
+</body>
+</html>

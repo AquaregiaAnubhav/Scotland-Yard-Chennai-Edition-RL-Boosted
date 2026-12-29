@@ -45,12 +45,20 @@ class Result:
         return float(caught.mean()) if len(caught) else None
 
 
-def simulate(games, police, fugitive, seed=0, threads=None):
-    """Play `games` games. `police` is one strategy name, or a list of five."""
+def line_up(police):
+    """Five checked strategy names from one name or a list of five."""
     team = [police] * 5 if isinstance(police, str) else list(police)
     if len(team) != 5:
         raise ValueError(f"need 5 police strategies, got {len(team)}")
-    bots = np.array([bot_number(fugitive, "fugitive")] + [bot_number(p, "police") for p in team])
+    for name in team:
+        bot_number(name, "police")
+    return team
+
+
+def simulate(games, police, fugitive, seed=0, threads=None):
+    """Play `games` games. `police` is one strategy name, or a list of five."""
+    bots = np.array([bot_number(fugitive, "fugitive")]
+                    + [bot_number(name, "police") for name in line_up(police)])
     threads = min(threads or DEFAULT_THREADS, numba.config.NUMBA_NUM_THREADS)
     before = numba.get_num_threads()
     numba.set_num_threads(threads)

@@ -29,3 +29,12 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
+
+## Map layout and artwork
+
+`board/layout.txt` is an original arrangement. Each station was first assigned to a coarse
+zone of an 8 by 6 grid, using station coordinates in
+https://github.com/AlexElvers/scotland-yard-data as a guide, so that stations stay in a
+familiar part of the city. Their exact places were then computed to space them evenly and
+stop taxi lines crossing. No coordinates or artwork were copied. The page's drawing is
+original.

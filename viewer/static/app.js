@@ -1,0 +1,417 @@
+"use strict";
+const $ = id => document.getElementById(id);
+const SVG = "http://www.w3.org/2000/svg";
+const TICKETS = ["taxi", "bus", "underground", "black"];
+const TICKET_NAMES = ["Taxi", "Bus", "Underground", "Black", "Double move"];
+const OFFICER_COLOURS = ["#2467c9", "#c8431f", "#3b7d23", "#7a45b8", "#0e7c93"];
+const BOT_NAMES = { random: "Random", chaser: "Chaser", net: "Net", blocker: "Blocker",
+                    runner: "Runner", ghost: "Ghost" };
+const SAVED = "saved-games";
+
+let board, spots, game = null, frame = null, playing = false, movedAt = 0;
+let task = Promise.resolve();   // changes to the shown frame happen one at a time
+
+// --- helpers -------------------------------------------------------------
+
+function draw(kind, attributes, parent, text) {
+  const e = document.createElementNS(SVG, kind);
+  for (const [k, v] of Object.entries(attributes)) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text;
+  parent.append(e);
+  return e;
+}
+
+function make(kind, className, text, parent) {
+  const e = document.createElement(kind);
+  if (className) e.className = className;
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.append(e);
+  return e;
+}
+
+async function ask(path, body) {
+  let reply;
+  try {
+    reply = await fetch(path, body && { method: "POST", body: JSON.stringify(body),
+                                        headers: { "Content-Type": "application/json" } });
+  } catch {
+    throw new Error("The viewer has stopped. Start it again with python -m viewer, then reload this page.");
+  }
+  const value = await reply.json();
+  if (!reply.ok) throw new Error(value.error);
+  return value;
+}
+
+const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
+const percent = x => `${(100 * x).toFixed(1)}%`;
+const playerName = p => p === 0 ? "Mr. X" : `Officer ${p}`;
+
+// --- map -----------------------------------------------------------------
+
+/* Bend a line just enough to stay clear of stations it does not serve. */
+function curve(a, b, kind) {
+  const [ax, ay] = spots[a], [bx, by] = spots[b];
+  if (kind === "taxi") return `M${ax} ${ay}L${bx} ${by}`;
+  const dx = bx - ax, dy = by - ay;
+  const side = kind === "underground" ? -1 : 1;
+  let best = null;
+  for (let i = 0; i <= 12; i++) for (const sign of i ? [side, -side] : [side]) {
+    const bend = sign * (0.04 + i * 0.04);
+    const cx = (ax + bx) / 2 - dy * bend * 2, cy = (ay + by) / 2 + dx * bend * 2;
+    let crowding = 0;
+    for (let k = 1; k < 24; k++) {
+      const t = k / 24, u = 1 - t;
+      const x = u * u * ax + 2 * u * t * cx + t * t * bx, y = u * u * ay + 2 * u * t * cy + t * t * by;
+      if (x < 15 || y < 15 || x > board.width - 15 || y > board.height - 15) crowding += 60;
+      for (const s in spots) if (s != a && s != b) {
+        const gap = Math.hypot(x - spots[s][0], y - spots[s][1]);
+        if (gap < 30) crowding += 30 - gap;
+      }
+    }
+    const cost = crowding + 260 * Math.abs(bend);
+    if (!best || cost < best.cost) best = { cost, d: `M${ax} ${ay}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${bx} ${by}` };
+  }
+  return best.d;
+}
+
+function drawMap() {
+  const map = $("map");
+  const xs = board.stations.map(s => s[1]), ys = board.stations.map(s => s[2]);
+  const left = Math.min(...xs) - 60, top = Math.min(...ys) - 50;
+  map.setAttribute("viewBox", `${left} ${top} ${Math.max(...xs) - left + 60} ${Math.max(...ys) - top + 95}`);
+  const defs = draw("defs", {}, map);
+  const glow = draw("radialGradient", { id: "glow" }, defs);
+  draw("stop", { offset: ".45", "stop-color": "#000" }, glow);
+  draw("stop", { offset: "1", "stop-color": "#000", "stop-opacity": "0" }, glow);
+  const mask = draw("mask", { id: "clearings", maskUnits: "userSpaceOnUse", x: -400, y: -400, width: 2400, height: 2000 }, defs);
+  draw("rect", { x: -400, y: -400, width: 2400, height: 2000, fill: "#fff" }, mask);
+  draw("g", { id: "clear-spots" }, mask);
+
+  const land = draw("g", {}, map);
+  for (const [x, y, w, h, turn] of [[330, 420, 210, 130, -8], [1120, 300, 170, 120, 12], [640, 960, 190, 100, -5], [1290, 900, 150, 150, 6], [700, 130, 200, 90, 4]])
+    draw("rect", { class: "park", x, y, width: w, height: h, rx: 34, transform: `rotate(${turn} ${x + w / 2} ${y + h / 2})` }, land);
+  draw("path", { class: "water", d: "M-420 1180C100 1170 300 1100 440 1077S840 1000 926 875 850 690 917 601 1190 570 1328 628 1560 690 2020 610" }, land);
+
+  const lines = draw("g", { id: "lines" }, map);
+  const order = ["taxi", "underground", "bus", "boat"];
+  for (const [a, b, kind] of board.links) if (kind === "taxi") draw("path", { class: "link street", d: curve(a, b, "taxi") }, lines);
+  for (const kind of order) for (const [a, b, k] of board.links)
+    if (k === kind) draw("path", { class: `link ${kind}`, d: curve(a, b, kind), "data-a": a, "data-b": b }, lines);
+
+  draw("rect", { id: "fog-layer", x: -400, y: -400, width: 2400, height: 2000, mask: "url(#clearings)" }, map);
+  draw("path", { class: "trail", id: "trail" }, map);
+  const stations = draw("g", {}, map);
+  draw("g", { id: "lamps" }, map);
+  for (const [s, x, y] of board.stations) {
+    const g = draw("g", { class: "station", id: `s${s}`, transform: `translate(${x} ${y})` }, stations);
+    const serves = kind => board.links.some(([a, b, k]) => k === kind && (a === s || b === s));
+    draw("rect", { x: -21, y: -16, width: 42, height: 32, rx: 7 }, g);
+    const bands = ["bus", "underground"].filter(serves);
+    bands.forEach((kind, i) => draw("rect", { class: `band-${kind}`, style: "stroke:none",
+      x: bands.length === 1 ? -14 : -14 + i * 15, y: 8, width: bands.length === 1 ? 28 : 13, height: 5 }, g));
+    draw("text", { y: bands.length ? 4 : 6 }, g, s);
+    g.addEventListener("pointerenter", () => focusStation(s));
+    g.addEventListener("pointerleave", () => focusStation(null));
+  }
+  draw("rect", { class: "last-seen", id: "last-seen", x: -29, y: -24, width: 58, height: 48, rx: 12, visibility: "hidden" }, map);
+  const pieces = draw("g", { id: "pieces" }, map);
+  for (let p = 0; p < 6; p++) {
+    const g = draw("g", { class: "piece", id: `p${p}`, visibility: "hidden" }, pieces);
+    if (p === 0) {
+      draw("path", { class: "halo", d: "M0-37 37 0 0 37-37 0Z", style: "stroke-width:3.5;stroke:var(--ink)" }, g);
+      draw("path", { d: "M0-29 29 0 0 29-29 0Z", fill: "#172a3a" }, g);
+      draw("path", { d: "m-9-9 18 18m0-18-18 18", style: "stroke:#ffd46b;stroke-width:5" }, g);
+    } else {
+      draw("circle", { class: "halo", r: 29, style: "stroke:var(--ink)" }, g);
+      draw("circle", { r: 22, fill: OFFICER_COLOURS[p - 1] }, g);
+      draw("text", { y: 7 }, g, p);
+    }
+  }
+}
+
+function focusStation(s) {
+  $("lines").classList.toggle("focus", s !== null);
+  document.querySelectorAll(".near").forEach(e => e.classList.remove("near"));
+  $("station-info").hidden = s === null;
+  if (s === null) return;
+  const next = {};
+  for (const line of document.querySelectorAll("#lines [data-a]")) {
+    const a = +line.dataset.a, b = +line.dataset.b;
+    if (a !== s && b !== s) continue;
+    const other = a === s ? b : a, kind = line.classList[1];
+    line.classList.add("near");
+    $(`s${other}`).classList.add("near");
+    (next[kind] ??= []).push(other);
+  }
+  const info = $("station-info");
+  info.replaceChildren(make("b", "", `Station ${s}`));
+  for (const kind of ["taxi", "bus", "underground", "boat"]) if (next[kind])
+    make("div", "", `${kind[0].toUpperCase() + kind.slice(1)} to ${next[kind].sort((a, b) => a - b).join(", ")}`, info);
+}
+
+// --- showing a frame -----------------------------------------------------
+
+function describe(f) {
+  const m = f.move;
+  if (f.over) {
+    const catcher = f.positions.indexOf(f.positions[0], 1);
+    return {
+      captured: ["The police win", `Officer ${catcher} caught Mr. X at station ${f.positions[0]} in round ${f.round}.`],
+      trapped: ["The police win", `Mr. X was boxed in at station ${f.positions[0]} after round ${f.round}.`],
+      survived: ["Mr. X escapes", "Mr. X survived all 24 rounds."],
+      "police stuck": ["Mr. X escapes", `No officer had a usable ticket left in round ${f.round}.`],
+    }[f.ending];
+  }
+  const places = `Mr. X could be at ${plural(f.possible.length, "place")}.`;
+  if (!m) return ["Everyone is in position", places];
+  if (m.pass) return [`${playerName(m.player)} cannot move`, places];
+  const ticket = TICKETS[m.ticket];
+  if (m.player === 0) {
+    const seen = f.log[f.round - 1].seen;
+    const route = m.to ? `Mr. X: ${m.from} to ${m.to}` : seen ? `Mr. X surfaces at ${seen}` : "Mr. X moves unseen";
+    return [route, `Round ${f.round}, ${ticket} ticket${m.double ? ", first half of a double move" : ""}. ${places}`];
+  }
+  return [`Officer ${m.player}: ${m.from} to ${m.to}`, `Round ${f.round}, by ${ticket}. ${places}`];
+}
+
+function showRounds(f) {
+  const items = [];
+  for (let r = 1; r <= 24; r++) {
+    const entry = f?.log[r - 1], li = make("li", "", r);
+    if (board.revealRounds.includes(r)) li.classList.add("reveal");
+    if (entry) {
+      li.classList.add("used", TICKETS[entry.ticket]);
+      li.classList.toggle("double", entry.double);
+      make("b", "", entry.seen ? `at ${entry.seen}` : ["Taxi", "Bus", "Und", "Black"][entry.ticket], li);
+      li.title = `Round ${r}: ${TICKETS[entry.ticket]} ticket${entry.double ? ", first half of a double move" : ""}`
+        + (entry.seen ? `, seen at station ${entry.seen}` : "");
+    } else if (board.revealRounds.includes(r)) {
+      make("b", "", "Seen", li);
+      li.title = `Mr. X must show himself in round ${r}`;
+    }
+    if (f && r === f.round) li.classList.add("current");
+    items.push(li);
+  }
+  $("rounds").replaceChildren(...items);
+}
+
+function showPlayers(f) {
+  const rows = [];
+  for (let p = 0; p < 6; p++) {
+    const row = make("div", "player");
+    row.classList.toggle("turn", !f.over && f.turn === p);
+    const badge = make("div", p ? "badge" : "badge x", p || "X", row);
+    if (p) badge.style.background = OFFICER_COLOURS[p - 1];
+    const who = make("div", "", BOT_NAMES[p ? game.police[p - 1] : game.fugitive], row);
+    const at = f.positions[p];
+    make("div", "where", at ? `Station ${at}` : f.lastSeen ? `Last seen at ${f.lastSeen[0]}` : "Not seen yet", who);
+    const tickets = make("div", "tickets", undefined, row);
+    (p ? f.tickets.police[p - 1] : f.tickets.fugitive).forEach((n, t) => {
+      const chip = make("span", `t${t}`, t === 4 ? `${n}×2` : n, tickets);
+      chip.title = `${TICKET_NAMES[t]}: ${n}`;
+    });
+    rows.push(row);
+  }
+  $("players").replaceChildren(...rows);
+}
+
+function showMap(f) {
+  f.positions.forEach((s, p) => {
+    const piece = $(`p${p}`);
+    piece.setAttribute("visibility", s ? "visible" : "hidden");
+    if (s) piece.style.transform = `translate(${spots[s][0]}px, ${spots[s][1]}px)`;
+    piece.classList.toggle("turn", !f.over && f.turn === p);
+  });
+  const lamps = $("lamps"), clear = $("clear-spots");
+  lamps.replaceChildren();
+  clear.replaceChildren();
+  const fog = $("fog").checked;
+  $("fog-layer").classList.toggle("off", !fog);
+  if (fog) for (const s of f.possible) {
+    const [x, y] = spots[s];
+    draw("circle", { cx: x, cy: y, r: 74, fill: "url(#glow)" }, clear);
+    draw("rect", { class: "lamp", x: x - 25, y: y - 20, width: 50, height: 40, rx: 10 }, lamps);
+  }
+  $("trail").setAttribute("d", f.trail ? "M" + f.trail.map(s => spots[s].join(" ")).join("L") : "");
+  const seen = $("last-seen"), hidden = !f.positions[0] && f.lastSeen;
+  seen.setAttribute("visibility", hidden ? "visible" : "hidden");
+  if (hidden) seen.setAttribute("transform", `translate(${spots[f.lastSeen[0]].join(" ")})`);
+}
+
+function render(f) {
+  frame = f;
+  document.documentElement.style.setProperty("--glide", `${Math.min(0.35, 0.6 * $("delay").value)}s`);
+  const [headline, detail] = describe(f);
+  $("headline").textContent = headline;
+  $("detail").textContent = detail;
+  $("detail").className = "";
+  showRounds(f);
+  showPlayers(f);
+  showMap(f);
+  if (f.over) playing = false;
+  showButtons();
+}
+
+function showButtons() {
+  $("play").textContent = playing ? "Pause" : frame?.over ? "Replay" : "Play";
+  $("back").disabled = !frame || frame.index === 0;
+  $("step").disabled = !frame || frame.over;
+  $("play").disabled = $("save").disabled = !game;
+}
+
+function problem(error) {
+  playing = false;
+  $("headline").textContent = "Something went wrong";
+  $("detail").textContent = error.message;
+  $("detail").className = "problem";
+  showButtons();
+}
+
+// --- playing -------------------------------------------------------------
+
+/* Queue a change of frame. `where` is worked out when its turn comes. */
+function go(where) {
+  task = task.then(async () => {
+    const current = game, index = where();
+    if (!current || index === null || index < 0) return;
+    const f = await ask(`api/games/${current.id}/frames/${index}?show=${$("show").checked ? 1 : 0}`);
+    if (current !== game) return;
+    render(f);
+    movedAt = performance.now();
+  }).catch(problem);
+  return task;
+}
+
+const forward = () => go(() => frame && !frame.over ? frame.index + 1 : null);
+
+async function runClock() {
+  for (;;) {
+    if (playing && performance.now() - movedAt >= 1000 * $("delay").value)
+      await go(() => playing && frame && !frame.over ? frame.index + 1 : null);
+    await new Promise(done => setTimeout(done, playing && +$("delay").value < 0.05 ? 0 : 25));
+  }
+}
+
+async function startGame(lineUp) {
+  try {
+    const { id, seed } = await ask("api/games", lineUp);
+    game = { ...lineUp, id, seed };
+    frame = null;
+    playing = true;
+    await go(() => 0);
+  } catch (error) { problem(error); }
+}
+
+function togglePlay() {
+  if (!game) return;
+  if (frame?.over) { playing = true; go(() => 0); }
+  else playing = !playing;
+  showButtons();
+}
+
+function stepBy(change) {
+  playing = false;
+  showButtons();
+  return change > 0 ? forward() : go(() => frame ? frame.index - 1 : null);
+}
+
+// --- side panel ----------------------------------------------------------
+
+const readLineUp = () => ({ police: [1, 2, 3, 4, 5].map(p => $(`officer${p}`).value), fugitive: $("fugitive").value });
+
+function fill(select, names) {
+  for (const name of names) select.add(new Option(BOT_NAMES[name] ?? name, name));
+}
+
+function buildForm() {
+  $("everyone").add(new Option("Mixed", ""));
+  fill($("everyone"), board.police);
+  for (let p = 1; p <= 5; p++) {
+    const label = make("label", "", `Officer ${p} `, $("officers"));
+    const select = make("select", "", undefined, label);
+    select.id = `officer${p}`;
+    fill(select, board.police);
+    select.value = "blocker";
+    select.onchange = () => {
+      const chosen = readLineUp().police;
+      $("everyone").value = chosen.every(c => c === chosen[0]) ? chosen[0] : "";
+    };
+  }
+  fill($("fugitive"), board.fugitive);
+  $("fugitive").value = "ghost";
+  $("everyone").value = "blocker";
+  $("everyone").onchange = e => {
+    if (e.target.value) for (let p = 1; p <= 5; p++) $(`officer${p}`).value = e.target.value;
+  };
+}
+
+async function runMany() {
+  const lineUp = readLineUp(), out = $("result");
+  $("simulate").disabled = true;
+  out.replaceChildren(make("p", "", "Playing..."));
+  try {
+    const r = await ask("api/simulate", { ...lineUp, games: +$("games").value });
+    const bar = make("div", "split");
+    for (const side of ["police", "fugitive"]) make("div", side, undefined, bar).style.width = percent(r[side].wins / r.games);
+    const line = (name, s) => make("p", "", `${name} won ${percent(s.wins / r.games)} (likely ${percent(s.low)} to ${percent(s.high)})`);
+    const endings = Object.entries(r.endings).filter(([, n]) => n).map(([k, n]) => `${k} ${n.toLocaleString()}`).join(", ");
+    out.replaceChildren(bar, line("Police", r.police), line("Mr. X", r.fugitive),
+      make("p", "", `How they ended: ${endings}.`));
+    if (r.averageCaptureRound) make("p", "", `Police wins came in round ${r.averageCaptureRound.toFixed(1)} on average.`, out);
+    for (const [side, text] of [["fugitive", "Watch an escape"], ["police", "Watch a police win"]])
+      if (r[side].example !== null) make("button", "", text, out).onclick = () => startGame({ ...lineUp, seed: r[side].example });
+  } catch (error) { out.replaceChildren(make("p", "problem", error.message)); }
+  $("simulate").disabled = false;
+}
+
+const readSaved = () => { try { return JSON.parse(localStorage.getItem(SAVED)) ?? []; } catch { return []; } };
+
+function showSaved() {
+  const saved = readSaved(), list = $("saved-list");
+  list.replaceChildren();
+  if (!saved.length) make("li", "where", "Save a game to replay it later.", list);
+  saved.forEach((s, i) => {
+    const li = make("li", "", undefined, list), teams = [...new Set(s.police)].map(n => BOT_NAMES[n]).join(", ");
+    make("span", "", `${BOT_NAMES[s.fugitive]} against ${teams}, game ${s.seed}`, li);
+    make("button", "", "Watch", li).onclick = () => startGame({ police: s.police, fugitive: s.fugitive, seed: s.seed });
+    make("button", "", "Remove", li).onclick = () => { saved.splice(i, 1); localStorage.setItem(SAVED, JSON.stringify(saved)); showSaved(); };
+  });
+}
+
+function saveGame() {
+  const saved = readSaved(), { police, fugitive, seed } = game;
+  const same = s => JSON.stringify([s.police, s.fugitive, s.seed]) === JSON.stringify([police, fugitive, seed]);
+  if (!saved.some(same)) saved.unshift({ police, fugitive, seed });
+  localStorage.setItem(SAVED, JSON.stringify(saved));
+  showSaved();
+}
+
+// --- start ---------------------------------------------------------------
+
+async function main() {
+  board = await ask("api/board");
+  spots = Object.fromEntries(board.stations.map(([s, x, y]) => [s, [x, y]]));
+  drawMap();
+  buildForm();
+  showRounds(null);
+  showSaved();
+  showButtons();
+  $("line-up").onsubmit = e => { e.preventDefault(); startGame(readLineUp()); };
+  $("play").onclick = togglePlay;
+  $("back").onclick = () => stepBy(-1);
+  $("step").onclick = () => stepBy(1);
+  $("delay").oninput = () => { $("delay-text").textContent = `${(+$("delay").value).toFixed(1)} s`; };
+  $("show").onchange = () => go(() => frame ? frame.index : null);
+  $("fog").onchange = () => frame && showMap(frame);
+  $("simulate").onclick = runMany;
+  $("save").onclick = saveGame;
+  document.addEventListener("keydown", e => {
+    if (e.target.closest("input, select, button")) return;
+    if (e.key === " ") { e.preventDefault(); togglePlay(); }
+    if (e.key === "ArrowLeft") stepBy(-1);
+    if (e.key === "ArrowRight") stepBy(1);
+  });
+  runClock();
+  await startGame(readLineUp());
+}
+main().catch(problem);

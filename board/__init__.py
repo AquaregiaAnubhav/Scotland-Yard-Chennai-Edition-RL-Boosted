@@ -24,6 +24,16 @@ def _load_connections():
 CONNECTIONS = _load_connections()
 
 
+def _load_positions():
+    text = Path(__file__).with_name("layout.txt").read_text(encoding="utf-8")
+    rows = (map(int, line.split()) for line in text.splitlines() if not line.startswith("#"))
+    return {station: (x, y) for station, x, y in rows}
+
+
+MAP_WIDTH, MAP_HEIGHT = 1600, 1200
+MAP_POSITIONS = _load_positions()
+
+
 def _build_tables():
     lists = [[[] for _ in TRANSPORT_NAMES] for _ in range(STATIONS + 1)]
     for a, b, t in CONNECTIONS:

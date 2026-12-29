@@ -11,7 +11,7 @@ does not include the published board's artwork.
 
 - [x] 1. Board and rules
 - [x] 2. Simple bots and fast simulation
-- [ ] 3. Viewer
+- [x] 3. Viewer
 - [ ] 4. Tree search and tournament
 - [ ] 5. Train the fugitive
 - [ ] 6. Learning tools
@@ -26,6 +26,18 @@ The full plan is in [plan.md](plan.md).
     .venv\Scripts\python -m pytest
 
 The first run is slower because the rules are compiled once and cached.
+
+## Watch games
+
+    .venv\Scripts\python -m viewer
+
+This opens http://127.0.0.1:8199 in your browser. Choose a strategy for each officer and
+Mr. X, set the wait between moves, and switch Mr. X on or off. Fog covers the city except
+where Mr. X could be. While Mr. X is switched off, his station is not sent to the page.
+Space plays or pauses, and the arrow keys step back and forward.
+
+"Play many games" runs the same line-up without the map and offers one win for each side
+to watch. The server only accepts connections from this computer.
 
 ## Use the engine
 
@@ -66,5 +78,6 @@ run takes about half a minute to compile.
 - `engine/game.py`: a checked, readable wrapper
 - `bots/`: strategies
 - `sim/`: batch games and results
+- `viewer/`: the local server and web page
 
 Third-party data is credited in [THIRD_PARTY.md](THIRD_PARTY.md).

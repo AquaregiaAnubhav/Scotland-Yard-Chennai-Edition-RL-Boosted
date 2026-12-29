@@ -1,7 +1,9 @@
 """The board must match the connection list agreed in plan.md (A1)."""
+import math
 from collections import Counter
 
-from board import BOAT, BUS, CONNECTIONS, START_STATIONS, TAXI, UNDERGROUND, neighbours
+from board import (BOAT, BUS, CONNECTIONS, MAP_POSITIONS, START_STATIONS, TAXI, UNDERGROUND,
+                   neighbours)
 
 
 def test_link_counts_per_transport():
@@ -47,3 +49,26 @@ def test_every_station_can_be_reached_by_the_police():
 def test_start_stations():
     assert len(set(START_STATIONS)) == 18
     assert all(1 <= s <= 199 for s in START_STATIONS)
+
+
+def test_every_station_has_a_place_on_the_map():
+    assert set(MAP_POSITIONS) == set(range(1, 200))
+    assert all(40 <= x <= 1560 and 40 <= y <= 1160 for x, y in MAP_POSITIONS.values())
+
+
+def test_stations_do_not_crowd_each_other():
+    spots = list(MAP_POSITIONS.values())
+    closest = min(math.dist(a, b) for i, a in enumerate(spots) for b in spots[:i])
+    assert closest >= 60
+
+
+def test_taxi_lines_never_cross():
+    def side(a, b, c):
+        return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+    lines = [(a, b) for a, b, t in CONNECTIONS if t == TAXI]
+    for i, (a, b) in enumerate(lines):
+        for c, d in lines[:i]:
+            if len({a, b, c, d}) == 4:
+                p, q, r, s = (MAP_POSITIONS[n] for n in (a, b, c, d))
+                assert not (side(p, q, r) * side(p, q, s) < 0 and side(r, s, p) * side(r, s, q) < 0)
