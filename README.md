@@ -31,7 +31,7 @@ The first run is slower because the rules are compiled once and cached.
 
     .venv\Scripts\python -m viewer
 
-This opens http://127.0.0.1:8199 in your browser. Choose a strategy for each officer and
+This opens http://127.0.0.1:8199 in Brave if it is installed, or your usual browser. Choose a strategy for each officer and
 Mr. X, set the wait between moves, and switch Mr. X on or off. Fog covers the city except
 where Mr. X could be. While Mr. X is switched off, his station is not sent to the page.
 Space plays or pauses, and the arrow keys step back and forward.

@@ -1,8 +1,8 @@
 """Start the viewer: python -m viewer"""
 import argparse
-import webbrowser
 
 from sim import simulate
+from viewer.browser import open_page
 from viewer.server import make_server
 
 
@@ -20,7 +20,7 @@ def main():
     address = f"http://127.0.0.1:{server.server_port}"
     print(f"Viewer running at {address}  (press Ctrl+C to stop)", flush=True)
     if not args.no_browser:
-        webbrowser.open(address)
+        open_page(address)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
