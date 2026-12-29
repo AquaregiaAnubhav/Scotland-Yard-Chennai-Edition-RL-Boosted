@@ -46,3 +46,21 @@ NEIGHBOURS, NEIGHBOUR_COUNT = _build_tables()
 def neighbours(station, transport):
     """Stations one move away from `station` by `transport`, in number order."""
     return NEIGHBOURS[station, transport, :NEIGHBOUR_COUNT[station, transport]].tolist()
+
+
+def _measure_distances():
+    """Moves between every pair of stations for an officer (no boats)."""
+    links = [{n for t in (TAXI, BUS, UNDERGROUND) for n in neighbours(s, t)}
+             for s in range(STATIONS + 1)]
+    distance = np.zeros((STATIONS + 1, STATIONS + 1), dtype=np.int8)
+    for start in range(1, STATIONS + 1):
+        reached, edge, steps = {start}, {start}, 0
+        while edge:
+            distance[start, list(edge)] = steps
+            edge = {n for s in edge for n in links[s]} - reached
+            reached |= edge
+            steps += 1
+    return distance
+
+
+DISTANCE = _measure_distances()

@@ -3,9 +3,10 @@
 These functions trust their input; engine.game.play() is the checked version.
 """
 import numpy as np
-from numba import njit
 
 from board import NEIGHBOUR_COUNT, NEIGHBOURS, START_STATIONS, STATIONS
+from engine.jit import njit
+from engine.rng import below
 
 # Tickets. The first three share their numbers with the transports in `board`.
 TAXI, BUS, UNDERGROUND, BLACK, DOUBLE = range(5)
@@ -42,12 +43,12 @@ _IS_REVEAL[list(REVEAL_ROUNDS)] = True
 _STARTS = np.array(START_STATIONS, dtype=np.int16)
 
 
-@njit(cache=True)
+@njit
 def encode(station, ticket, double):
     return (station - 1) * 8 + ticket * 2 + double
 
 
-@njit(cache=True)
+@njit
 def _officer_on(s, station):
     for i in range(1, OFFICERS + 1):
         if s[POS + i] == station:
@@ -55,7 +56,7 @@ def _officer_on(s, station):
     return False
 
 
-@njit(cache=True)
+@njit
 def _has_second_move(s, station, first_ticket):
     """Could the fugitive move on from `station` after paying `first_ticket`?"""
     for t in range(4):
@@ -69,7 +70,7 @@ def _has_second_move(s, station, first_ticket):
     return False
 
 
-@njit(cache=True)
+@njit
 def _fugitive_actions(s, out):
     here, n = s[POS], 0
     may_double = (s[MID_DOUBLE] == 0 and s[FUGITIVE_TICKETS + DOUBLE] > 0
@@ -100,7 +101,7 @@ def _fugitive_actions(s, out):
     return n
 
 
-@njit(cache=True)
+@njit
 def _officer_actions(s, officer, out):
     here, n = s[POS + officer], 0
     for t in range(3):
@@ -114,7 +115,7 @@ def _officer_actions(s, officer, out):
     return n
 
 
-@njit(cache=True)
+@njit
 def legal(s, out):
     """Write the legal actions into `out` (MAX_LEGAL long) and return how many."""
     if s[WINNER] != ONGOING:
@@ -128,7 +129,7 @@ def legal(s, out):
     return n
 
 
-@njit(cache=True)
+@njit
 def _spread_possible(s, ticket):
     """Update where the fugitive could be after showing `ticket`."""
     reached = np.zeros(STATIONS + 1, dtype=np.int16)
@@ -143,13 +144,13 @@ def _spread_possible(s, ticket):
     s[POSSIBLE:POSSIBLE + STATIONS + 1] = reached
 
 
-@njit(cache=True)
+@njit
 def _only_possible(s, station):
     s[POSSIBLE:POSSIBLE + STATIONS + 1] = 0
     s[POSSIBLE + station] = 1
 
 
-@njit(cache=True)
+@njit
 def _begin_fugitive_turn(s, scratch):
     s[TURN] = FUGITIVE
     if s[ROUND] >= ROUNDS:
@@ -158,7 +159,7 @@ def _begin_fugitive_turn(s, scratch):
         s[WINNER] = POLICE_WIN
 
 
-@njit(cache=True)
+@njit
 def apply(s, a):
     """Play legal action `a`, changing `s` in place."""
     scratch = np.empty(MAX_LEGAL, dtype=np.int16)
@@ -201,13 +202,13 @@ def apply(s, a):
         _begin_fugitive_turn(s, scratch)
 
 
-@njit(cache=True)
-def deal(rng):
-    """A fresh game, using a numpy Generator for the starting stations."""
+@njit
+def deal(r):
+    """A fresh game, using generator `r` to draw the starting stations."""
     s = np.zeros(STATE_SIZE, dtype=np.int16)
     starts = _STARTS.copy()
     for i in range(OFFICERS + 1):
-        j = rng.integers(i, len(starts))
+        j = i + below(r, len(starts) - i)
         starts[i], starts[j] = starts[j], starts[i]
         s[POS + i] = starts[i]
     for i, count in enumerate((4, 3, 3, 5, 2)):

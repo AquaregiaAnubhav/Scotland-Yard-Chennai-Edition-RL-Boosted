@@ -9,7 +9,7 @@ dependencies = ["numba==0.68.1", "numpy==2.5.5"]
 dev = ["pytest==9.2.0", "pytest-xdist==3.9.0"]
 
 [tool.setuptools]
-packages = ["board", "engine"]
+packages = ["board", "engine", "bots", "sim"]
 
 [tool.setuptools.package-data]
 board = ["connections.txt"]
@@ -17,4 +17,4 @@ board = ["connections.txt"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = "-n 8"
+addopts = "-n 6"

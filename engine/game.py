@@ -5,6 +5,7 @@ import numpy as np
 
 from engine import core
 from engine.core import BLACK, BUS, DOUBLE, PASS, TAXI, UNDERGROUND
+from engine.rng import seeded
 
 _POLICE_KINDS = (TAXI, BUS, UNDERGROUND)
 _FUGITIVE_KINDS = (TAXI, BUS, UNDERGROUND, BLACK, DOUBLE)
@@ -62,7 +63,7 @@ class Game:
 
 
 def new_game(seed):
-    return Game(core.deal(np.random.default_rng(seed)))
+    return Game(core.deal(seeded(seed)))
 
 
 def action(station, ticket, double=False):

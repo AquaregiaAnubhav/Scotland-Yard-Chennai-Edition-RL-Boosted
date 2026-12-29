@@ -10,7 +10,7 @@ connected to or endorsed by the publisher of any board game.
 ## Progress
 
 - [x] 1. Board and rules
-- [ ] 2. Simple bots and fast simulation
+- [x] 2. Simple bots and fast simulation
 - [ ] 3. Viewer
 - [ ] 4. Tree search and tournament
 - [ ] 5. Train the fugitive
@@ -36,8 +36,35 @@ The first run is slower because the rules are compiled once and cached.
     game = play(game, legal_actions(game)[0])
     print(game.log, len(game.possible))
 
+## Simulate games
+
+    .venv\Scripts\python -m sim --games 1000 --police net --fugitive ghost
+    .venv\Scripts\python -m sim --games 1000 --police net,net,chaser,blocker,random
+    .venv\Scripts\python -m sim --games 10000 --table
+
+| Police | Idea |
+|---|---|
+| `random` | any legal move |
+| `chaser` | guess one possible location and head for it |
+| `net` | get close to every possible location |
+| `blocker` | cover the places teammates are not covering |
+
+| Fugitive | Idea |
+|---|---|
+| `random` | any legal move |
+| `runner` | stay as far as possible from the nearest officer |
+| `ghost` | stay out of reach, then keep the most hiding places open |
+
+Police strategies never receive the fugitive's real location. Heavy work runs only on
+the processor's performance cores (`engine/cores.py`). After any code change, the first
+run takes about half a minute to compile.
+
+## Code
+
 - `board/`: stations and connections
 - `engine/core.py`: the compiled rules
 - `engine/game.py`: a checked, readable wrapper
+- `bots/`: strategies
+- `sim/`: batch games and results
 
 Third-party data is credited in [THIRD_PARTY.md](THIRD_PARTY.md).
