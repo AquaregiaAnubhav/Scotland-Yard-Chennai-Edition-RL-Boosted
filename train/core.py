@@ -11,7 +11,6 @@ from numba import prange
 from board import DISTANCE, NEIGHBOUR_COUNT, STATIONS
 from bots.common import closest_officer, coverage, possible_places
 from bots.core import _places_after, _safest_next, choose
-from bots.search import TUNING, search_counts
 from engine.core import (FUGITIVE, FUGITIVE_TICKETS, FUGITIVE_WINS, LAST_SEEN,
                          LAST_SEEN_ROUND, MAX_LEGAL, MID_DOUBLE, OFFICERS, ONGOING,
                          POLICE_TICKETS, POS, POSSIBLE, REVEAL_ROUNDS, ROUND, ROUNDS, TURN, WINNER,
@@ -22,8 +21,6 @@ from engine.rng import seeded, uniform
 STATION_INPUTS = 7   # the mover, officers 1 to 5, the last sighting
 NUMBERS = 32         # tickets, clock and distances
 FEATURES = 26        # facts about each possible move
-NETWORK = -1         # marks an officer played by a network
-RECORDED_MOVES = 32  # more than any officer ever has
 
 _NEXT_REVEAL = np.zeros(ROUNDS + 1, dtype=np.int64)  # moves until the next reveal
 for _r in range(ROUNDS):
@@ -209,7 +206,7 @@ def run_bots(states, rngs, team, teams):
         s = states[i]
         while s[WINNER] == ONGOING and s[TURN] != FUGITIVE:
             bot = teams[team[i], s[TURN] - 1]
-            if bot == NETWORK:
+            if bot < 0:  # played by a network
                 waiting[i] = True
                 break
             apply(s, choose(s, bot, rngs[i]))
@@ -217,36 +214,17 @@ def run_bots(states, rngs, team, teams):
 
 
 @njit(parallel=True)
-def record_police(states, rngs, simulations):
-    """Play the police round with tree search. Also gives, for up to five decisions a game,
-    the position without the fugitive's station and how often each legal move was tried."""
-    n = len(states)
-    seen = np.zeros((n, OFFICERS, states.shape[1]), dtype=np.int16)
-    tried = np.zeros((n, OFFICERS, RECORDED_MOVES), dtype=np.int64)
-    used = np.zeros((n, OFFICERS), dtype=np.bool_)
-    for i in prange(n):
+def run_fugitives(states, rngs, team, opponents):
+    """Let ordinary fugitive bots move. True where a network fugitive is to move."""
+    waiting = np.zeros(len(states), dtype=np.bool_)
+    for i in prange(len(states)):
         s = states[i]
-        options = np.empty(MAX_LEGAL, dtype=np.int16)
-        actions = np.empty(MAX_LEGAL, dtype=np.int16)
-        counts = np.empty(MAX_LEGAL, dtype=np.int64)
-        while s[WINNER] == ONGOING and s[TURN] != FUGITIVE:
-            officer, count = s[TURN] - 1, legal(s, options)
-            chosen = options[0]
-            if count > 1:
-                hidden, s[POS] = s[POS], 0
-                found = search_counts(s, simulations, TUNING, rngs[i], actions, counts)
-                seen[i, officer] = s
-                s[POS] = hidden
-                used[i, officer] = True
-                most = -1
-                for k in range(found):
-                    if counts[k] > most:
-                        chosen, most = actions[k], counts[k]
-                    for m in range(count):
-                        if options[m] == actions[k]:
-                            tried[i, officer, m] = counts[k]
-            apply(s, chosen)
-    return seen, tried, used
+        while s[WINNER] == ONGOING and s[TURN] == FUGITIVE:
+            if opponents[team[i]] < 0:  # played by a network
+                waiting[i] = True
+                break
+            apply(s, choose(s, opponents[team[i]], rngs[i]))
+    return waiting
 
 
 @njit(parallel=True)

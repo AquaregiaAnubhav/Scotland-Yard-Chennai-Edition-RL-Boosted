@@ -27,7 +27,6 @@ _COLUMNS = ("game", "round", "ticket", "double", "station", "nearest", "places",
 def play(team, games, seed):
     """Play `games` games. Gives one row per decision by Mr. X, and which games he escaped."""
     table = Games(games, [team], seed)
-    bots = table._bots
     number, escaped, rows = np.arange(games), np.zeros(games, dtype=bool), []
     while len(number):
         view = core.observe(table.states)
@@ -41,7 +40,7 @@ def play(team, games, seed):
             [closest_officer(g, g[POS]) for g in s], s[:, POSSIBLE:].sum(1), s[:, MID_DOUBLE],
             (value.numpy() + 1) / 2], axis=1))
         table.apply(moves)
-        core.run_bots(table.states, table.rngs, table.team, bots)
+        table.run_police()
         over = table.states[:, WINNER] != ONGOING
         escaped[number[over]] = table.states[over, WINNER] == FUGITIVE_WINS
         table.keep(np.flatnonzero(~over))

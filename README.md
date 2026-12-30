@@ -55,6 +55,15 @@ The best hand-written fugitive manages about 4 in 10.
 The full run takes several hours. Progress goes to `runs/log.txt`. If it is stopped, run the
 same command to carry on.
 
+### Train both sides
+
+    .venv\Scripts\python -m train.rivals
+
+The police learn too, rewarded as a team for winning, without ever being told where Mr. X
+is. The sides then take turns: each trains against the other's newest and older versions.
+This needs the files in `runs/` from `python -m train`, takes about three and a half hours,
+and can be stopped and resumed.
+
 ## Use the engine
 
     from engine import new_game, legal_actions, play, decode

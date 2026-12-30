@@ -10,7 +10,6 @@ from sim import simulate
 from train.core import FEATURES, advantages, observe, sample
 from train.games import Games
 from train.model import Policy, batch_from, log_probabilities
-from train.imitate import Officers, Recorder, fit, load_records
 from train.ppo import Trainer
 
 torch.set_num_threads(2)
@@ -107,15 +106,14 @@ def test_advantages_on_a_worked_example():
     assert np.allclose(got[:, 0], [0.3 + 0.5 * 0.5, 0.5, 0.2])
 
 
-def small_trainer(**options):
+def small_trainer(police="chaser", **options):
     torch.manual_seed(0)
-    return Trainer([("chaser",) * 5], seed=0, games=256, steps=16, batch=1024, device="cpu",
+    return Trainer([(police,) * 5], seed=0, games=256, steps=16, batch=1024, device="cpu",
                    **options)
 
 
 def test_it_learns():
-    trainer = small_trainer()
-    trainer.games.set_teams([("random",) * 5])
+    trainer = small_trainer("random")
     before = trainer.evaluate(("random",) * 5, 1000, seed=10**6)
     for _ in range(12):
         trainer.iterate()
@@ -134,56 +132,6 @@ def test_evaluation_equals_playing_each_game_once():
         reward, _, _ = table.step(view.actions[pick])
         result = np.where(result == 0, reward, result)
     assert trainer.evaluate(("net",) * 5, n, seed=900) == (result == 1).mean()
-
-
-def record(tmp_path, games=24, simulations=200):
-    recorder = Recorder(small_trainer().policy, seed=0, games=games, simulations=simulations)
-    recorder.run(tmp_path / "part.npz", rounds=6)
-    return recorder, load_records([tmp_path / "part.npz"])
-
-
-def test_recordings_hide_the_fugitive_and_match_the_legal_moves(tmp_path):
-    _, (states, shares) = record(tmp_path)
-    assert len(states) > 100
-    assert (states[:, 0] == 0).all() and (states[:, 27] != FUGITIVE).all()
-    view = observe(states)
-    for i in range(len(states)):
-        n = view.starts[i + 1] - view.starts[i]
-        assert n > 1 and shares[i, :n].sum() == pytest.approx(1) and not shares[i, n:].any()
-
-
-def test_recorded_preferences_are_those_of_the_search(tmp_path):
-    # An officer beside a certain Mr. X should put nearly everything on the capture.
-    game = game_from(fugitive=8, police=(18, 190, 191, 192, 193), turn=1, possible={8})
-    recorder = Recorder(small_trainer().policy, seed=0, games=1, simulations=2000)
-    recorder.table.states[0] = game.state
-    states, shares = recorder.police_turns()
-    view = observe(states[:1])
-    assert view.actions[shares[0].argmax()] // 8 + 1 == 8
-
-
-def test_imitation_learns_from_recordings(tmp_path):
-    record(tmp_path, games=60)
-    torch.manual_seed(0)
-    policy, before, after = fit([tmp_path / "part.npz"], epochs=30, batch=64, device="cpu")
-    assert after["loss"] < before["loss"] - 0.05
-    assert after["agreement"] > before["agreement"]
-
-
-def test_games_against_the_imitation_are_real_games():
-    officers = Officers(Policy(), "cpu")
-    table = Games(64, [("imitation",) * 5, ("imitation", "net", "net", "imitation", "random")],
-                  seed=0, officers=officers)
-    rng, ended = seeded(1), 0
-    for _ in range(40):
-        view = table.observe()
-        assert (table.states[:, 27] == FUGITIVE).all() and (table.states[:, 29] == ONGOING).all()
-        picks = [view.actions[view.starts[i] + below(rng, view.starts[i + 1] - view.starts[i])]
-                 for i in range(64)]
-        reward, done, _ = table.step(np.array(picks))
-        assert ((reward != 0) == (done == 1)).all()
-        ended += done.sum()
-    assert ended > 64
 
 
 def test_training_can_be_stopped_and_resumed_exactly(tmp_path):

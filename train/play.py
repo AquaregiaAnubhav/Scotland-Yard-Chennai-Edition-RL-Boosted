@@ -5,7 +5,6 @@ import numba
 import numpy as np
 import torch
 
-from bots import bot_number
 from engine.core import ONGOING, WINNER
 from engine.cores import FAST_CPUS
 from engine.jit import ROOT
@@ -42,7 +41,6 @@ def best_moves(states):
 def play_batch(games, team, seed, on_progress):
     """Winner, round and ending of each game, as sim.core.play_batch gives. None if cancelled."""
     numba.set_num_threads(min(len(FAST_CPUS), numba.config.NUMBA_NUM_THREADS))
-    bots = np.array([[bot_number(name, "police") for name in team]])
     columns = np.zeros((3, games), dtype=np.int8)
     finished = 0
     for first in range(0, games, TOGETHER):
@@ -50,7 +48,7 @@ def play_batch(games, team, seed, on_progress):
         table, number = Games(count, [team], seed + first), np.arange(first, first + count)
         while len(number):
             table.apply(best_moves(table.states))
-            core.run_bots(table.states, table.rngs, table.team, bots)
+            table.run_police()
             over = table.states[:, WINNER] != ONGOING
             for row in np.flatnonzero(over):
                 s = table.states[row]

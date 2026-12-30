@@ -1,4 +1,4 @@
-"""Proximal policy optimisation for Mr. X. The only reward is winning or losing."""
+"""Proximal policy optimisation for either side. The only reward is winning or losing."""
 import time
 from pathlib import Path
 
@@ -11,11 +11,11 @@ from train.model import Policy, batch_from, join, log_probabilities, take
 
 
 class Trainer:
-    def __init__(self, teams, seed=0, weights=None, games=2048, steps=32, batch=8192, epochs=3,
-                 device="cpu", rate=1e-3, clip=0.2, undecided=0.01, trace=0.95, officers=None):
-        self.device, self.officers = torch.device(device), officers
+    def __init__(self, teams=None, seed=0, weights=None, table=None, games=2048, steps=32, batch=8192, epochs=3,
+                 device="cpu", rate=1e-3, clip=0.2, undecided=0.01, trace=0.95, networks=None):
+        self.device, self.networks = torch.device(device), networks
         self.policy = Policy().to(self.device)
-        self.games = Games(games, teams, seed, weights, officers)
+        self.games = table or Games(games, teams, seed, weights, networks)
         self.steps, self.batch, self.epochs = steps, batch, epochs
         self.clip, self.undecided, self.trace = clip, undecided, trace
         self.optimiser = torch.optim.Adam(self.policy.parameters(), lr=rate, eps=1e-5)
@@ -93,7 +93,7 @@ class Trainer:
 
     def evaluate(self, team, games, seed, best_move=False):
         """Mr. X's win rate over the first `games` games from `seed` against one team."""
-        table = Games(games, [team], seed, officers=self.officers)
+        table = Games(games, [team], seed, networks=self.networks)
         wins, left = 0, games
         while left:
             view = table.observe()
