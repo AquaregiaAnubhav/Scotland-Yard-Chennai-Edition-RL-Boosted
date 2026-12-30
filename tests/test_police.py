@@ -87,7 +87,7 @@ def test_both_sides_take_turns_and_a_restart_repeats_nothing(tmp_path, monkeypat
     monkeypatch.setattr(rivals, "log", lambda text: None)
     for name in ("mr-x-search", "mr-x-0", "officers-1"):
         torch.save({"policy": Policy().state_dict()}, tmp_path / f"{name}.pt")
-    plan = dict(folder=tmp_path, device="cpu", rounds=2, minutes=0.03, check_games=20,
+    plan = dict(folder=tmp_path, device="cpu", rounds=2, minutes=0.03, police_share=1, check_games=20,
                 options=dict(games=16, steps=8, batch=64))
     rivals.alternate(**plan)
     files = {p.name: p.stat().st_mtime_ns for p in tmp_path.iterdir()}
@@ -97,4 +97,4 @@ def test_both_sides_take_turns_and_a_restart_repeats_nothing(tmp_path, monkeypat
     said = []
     monkeypatch.setattr(rivals, "log", said.append)
     rivals.final_exam(tmp_path, rounds=2, games=20, bot_games=1)
-    assert sum("Exam:" in line for line in said) == 7
+    assert sum("Exam:" in line for line in said) == 6

@@ -100,9 +100,12 @@ def police_view(game):
 
 
 def game_from(fugitive, police, *, turn=core.FUGITIVE, round=0, possible=None,
-              fugitive_tickets=None, police_tickets=None):
-    """Set up a chosen position. Tickets not mentioned keep their starting counts."""
-    state = new_game(0).state
+              fugitive_tickets=None, police_tickets=None, start=None):
+    """Set up a chosen position. Tickets not mentioned keep their starting counts.
+
+    With `start`, everything not mentioned, including the log, comes from that game.
+    """
+    state = start.state.copy() if start else new_game(0).state
     state[core.POS:core.POS + 6] = (fugitive, *police)
     state[core.TURN], state[core.ROUND] = turn, round
     for kind, count in (fugitive_tickets or {}).items():

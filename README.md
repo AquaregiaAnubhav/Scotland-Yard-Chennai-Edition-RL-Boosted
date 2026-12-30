@@ -61,7 +61,7 @@ same command to carry on.
 
 The police learn too, rewarded as a team for winning, without ever being told where Mr. X
 is. The sides then take turns: each trains against the other's newest and older versions.
-This needs the files in `runs/` from `python -m train`, takes about three and a half hours,
+This needs the files in `runs/` from `python -m train`, takes many hours,
 and can be stopped and resumed. After three rounds, the trained police caught `learned` in 75%
 of 20,000 games and `learned-2` in 31%, more than any other police team. With little free memory, add `--device cpu --minutes 45`.
 

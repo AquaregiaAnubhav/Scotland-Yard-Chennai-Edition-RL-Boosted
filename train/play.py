@@ -12,7 +12,7 @@ from engine.jit import ROOT
 from sim.core import _ending
 from train import core
 from train.games import Games
-from train.model import Policy, batch_from
+from train.model import Policy, batch_from, load_weights
 
 MODELS = {("fugitive", "learned"): "mr-x.pt", ("fugitive", "learned-2"): "mr-x-2.pt",
           ("police", "learned"): "police.pt"}
@@ -27,7 +27,7 @@ def load(side, name):
         if (side, name) not in _loaded:
             policy = Policy()
             path = ROOT / "models" / MODELS[side, name]
-            policy.load_state_dict(torch.load(path, map_location="cpu", weights_only=True)["policy"])
+            load_weights(policy, torch.load(path, map_location="cpu", weights_only=True)["policy"])
             _loaded[side, name] = policy.eval()
     return _loaded[side, name]
 

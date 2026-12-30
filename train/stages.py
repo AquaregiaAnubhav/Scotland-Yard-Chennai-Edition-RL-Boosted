@@ -11,7 +11,7 @@ import torch
 
 from engine.jit import ROOT
 from sim import margin
-from train.model import Policy
+from train.model import Policy, load_weights
 from train.ppo import Trainer
 
 RUNS = ROOT / "runs"
@@ -59,7 +59,7 @@ def practise(trainer, path, games, name, team=("blocker",) * 5, check_every=300)
 
 def load_policy(path):
     policy = Policy()
-    policy.load_state_dict(torch.load(path, map_location="cpu", weights_only=False)["policy"])
+    load_weights(policy, torch.load(path, map_location="cpu", weights_only=False)["policy"])
     return policy
 
 

@@ -95,15 +95,16 @@ def train_fugitive(folder, number, device, minutes, check_games, options):
     _train(trainer, path, minutes, f"Mr. X {number}", check, trainer.rate)
 
 
-def alternate(folder=RUNS, device="cpu", rounds=3, minutes=30, check_games=500, options=None):
+def alternate(folder=RUNS, device="cpu", rounds=5, minutes=30, police_share=3, check_games=500, options=None):
+    """The police train `police_share` times as long: they have five officers to learn for."""
     options = {"games": 1024, "steps": 64, "batch": 8192, "rate": 3e-4, "undecided": 0.005,
                **(options or {})}
     for number in range(1, rounds + 1):
-        train_police(folder, number, device, minutes, check_games, options)
+        train_police(folder, number, device, minutes * police_share, check_games, options)
         train_fugitive(folder, number, device, minutes, check_games, options)
 
 
-def final_exam(folder=RUNS, device="cpu", rounds=3, games=1000, bot_games=300):
+def final_exam(folder=RUNS, device="cpu", rounds=5, games=1000, bot_games=300):
     """Every trained side against every other, then both newest against the strongest bots."""
     def player(name):
         return NetworkPlayer(load_policy(folder / f"{name}.pt"), device, best=True)
@@ -113,11 +114,11 @@ def final_exam(folder=RUNS, device="cpu", rounds=3, games=1000, bot_games=300):
     for name in police:
         rates = [escape_rate(f, (name,) * 5, games, EXAM_SEED, police) for f in fugitives.values()]
         log(f"  {name}: " + ", ".join(f"{rate:.0%}" for rate in rates))
-    for name in police:
+    for name in list(police)[-2:]:
         for bot in ("search-light", "search-heavy"):
             caught = 1 - escape_rate(bot, (name,) * 5, bot_games, EXAM_SEED, police)
             log(f"Exam: {name} caught {bot} in {caught:.0%} of {bot_games} games")
-    for name in list(fugitives)[1:]:
+    for name in list(fugitives)[-2:]:
         rate = escape_rate(fugitives[name], ("search-heavy",) * 5, bot_games, EXAM_SEED)
         log(f"Exam: {name} escaped search-heavy in {rate:.0%} of {bot_games} games")
 
@@ -126,7 +127,7 @@ def main():
     parser = argparse.ArgumentParser(prog="python -m train.rivals", description="Train both sides.")
     parser.add_argument("--device", default="xpu" if torch.xpu.is_available() else "cpu",
                         help="xpu is faster but needs about 5 GB of memory; cpu needs about 2 GB")
-    parser.add_argument("--minutes", type=float, default=30, help="length of each stage")
+    parser.add_argument("--minutes", type=float, default=30, help="length of each Mr. X stage; the police get three times as long")
     args = parser.parse_args()
     device = args.device
     stay_awake()
