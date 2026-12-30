@@ -118,8 +118,32 @@ thead th { text-align: center; padding: 4px; min-width: 92px; }
 td { padding: 0; }
 td button { width: 100%; border: 0; border-radius: 3px; min-height: 38px; }
 td button.toughest { outline: 3px solid var(--lamp); outline-offset: -3px; }
-#saved-list { list-style: none; padding: 0; margin: 10px 0 0; }
-#saved-list li { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; padding: 4px 0; font-size: 14px; }
+h3 { font-size: 15px; margin: 18px 0 4px; font-weight: 600; }
+#why-chance { color: var(--ink); }
+#why-chance b { font-size: 21px; font-weight: 600; }
+#chances { display: block; width: 100%; margin: 8px 0 4px; }
+.axis { stroke: #c3d0d7; stroke-width: 1; }
+.tick { fill: var(--quiet); font-size: 11px; }
+.chance-line { fill: none; stroke: #2f62ad; stroke-width: 2; stroke-linejoin: round; }
+.chance-dot { fill: #2f62ad; stroke: var(--panel); stroke-width: 2; }
+.hit { fill: transparent; cursor: pointer; }
+.hit:hover { fill: #2f62ad22; }
+#options { list-style: none; margin: 8px 0 12px; padding: 0; }
+#options li { padding: 7px 0; border-top: 1px solid #d3dde2; }
+#options .move { display: flex; align-items: center; gap: 7px; }
+#options .move b { flex: 1; font-weight: 600; }
+#options .swatch { width: 11px; height: 11px; border-radius: 2px; }
+#options .share { height: 4px; border-radius: 0 4px 4px 0; background: #2f62ad; margin: 5px 0 4px; min-width: 2px; }
+#options .facts { color: var(--quiet); font-size: 14px; }
+.played { font-size: 13px; padding: 1px 7px; border-radius: 3px; background: var(--ink); color: #fff; }
+#open-habits { width: 100%; }
+#habits { width: 720px; }
+#habits svg { display: block; width: 100%; margin: 8px 0; }
+#habits p { color: var(--ink); }
+.bar { fill: #2f62ad; }
+.station-links { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 18px; }
+#escape-list, #saved-list { list-style: none; padding: 0; margin: 10px 0 0; }
+#escape-list li, #saved-list li { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; padding: 4px 0; font-size: 14px; }
 
 @media (max-width: 900px) {
   body { display: block; height: auto; }

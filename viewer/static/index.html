@@ -33,6 +33,16 @@
 <aside>
   <section id="now" aria-live="polite"><h1 id="headline">Ready</h1><p id="detail"></p></section>
   <section id="players"></section>
+  <section id="why">
+    <h2 id="why-title">Why this move?</h2>
+    <p id="why-empty"></p>
+    <div id="why-body">
+      <p id="why-chance"></p>
+      <svg id="chances" viewBox="0 0 290 84" role="img" aria-label="Chance of escaping, round by round"></svg>
+      <ol id="options"></ol>
+    </div>
+    <button id="open-habits">See his habits</button>
+  </section>
   <form id="line-up">
     <h2>Line-up</h2>
     <label>Whole police team <select id="everyone"></select></label>
@@ -61,6 +71,7 @@
     <h2>Saved games</h2>
     <button id="save">Save this game</button>
     <ul id="saved-list"></ul>
+    <div id="escapes" hidden><h3>His narrowest escapes</h3><ul id="escape-list"></ul></div>
   </section>
 </aside>
 <dialog id="tournament" aria-labelledby="tournament-title">
@@ -68,6 +79,12 @@
   <p id="tournament-note"></p>
   <table id="tournament-table"></table>
   <button id="close-tournament" class="primary">Close</button>
+</dialog>
+<dialog id="habits" aria-labelledby="habits-title">
+  <h1 id="habits-title">How the trained Mr. X plays</h1>
+  <p id="habits-note"></p>
+  <div id="habits-body"></div>
+  <button id="close-habits" class="primary">Close</button>
 </dialog>
 <script src="app.js"></script>
 </body>

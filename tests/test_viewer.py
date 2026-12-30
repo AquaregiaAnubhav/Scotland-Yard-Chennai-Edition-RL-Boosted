@@ -185,6 +185,14 @@ def test_a_waiting_simulation_can_be_cancelled(site):
         assert state["cancelled"]
 
 
+def test_lessons_are_served_or_empty(site, tmp_path, monkeypatch):
+    monkeypatch.setattr("viewer.server.LESSONS", {"habits": tmp_path / "h.json",
+                                                  "escapes": tmp_path / "e.json"})
+    assert ask(site + "/api/lessons") == {"habits": None, "escapes": None}
+    (tmp_path / "h.json").write_text('{"games": 5}')
+    assert ask(site + "/api/lessons") == {"habits": {"games": 5}, "escapes": None}
+
+
 def test_tournament_results_are_shown(tmp_path, monkeypatch):
     path = tmp_path / "t.json"
     monkeypatch.setattr(tournament, "RESULTS", path)

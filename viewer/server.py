@@ -13,6 +13,7 @@ import numpy as np
 from board import CONNECTIONS, MAP_HEIGHT, MAP_POSITIONS, MAP_WIDTH, TRANSPORT_NAMES
 from bots import bot_number
 from engine import FUGITIVE_WINS, POLICE_WIN, REVEAL_ROUNDS
+from engine.jit import ROOT
 from sim import Cancelled, line_up, margin, simulate, tournament
 from viewer.match import FUGITIVE_BOTS, POLICE_BOTS, Match
 
@@ -22,6 +23,8 @@ _FILES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascri
 _FRAME = re.compile(r"/api/games/(\d+)/frames/(\d+)")
 _JOB = re.compile(r"/api/jobs/(\d+)")
 _CANCEL = re.compile(r"/api/jobs/(\d+)/cancel")
+# Written by python -m train.study
+LESSONS = {name: ROOT / "results" / f"{name}.json" for name in ("habits", "escapes")}
 _LOCAL_NAMES = {"127.0.0.1", "localhost"}
 MAX_SIMULATED = 1_000_000
 MAX_SEED = 2**31 - 1
@@ -189,6 +192,9 @@ class _Handler(BaseHTTPRequestHandler):
             return self._json(BOARD)
         if url.path == "/api/tournament":
             return self._json(tournament_summary())
+        if url.path == "/api/lessons":
+            return self._json({name: json.loads(path.read_text(encoding="utf-8")) if path.exists()
+                               else None for name, path in LESSONS.items()})
         job = _JOB.fullmatch(url.path)
         if job:
             return self._json(self.server.jobs.state(int(job[1])))

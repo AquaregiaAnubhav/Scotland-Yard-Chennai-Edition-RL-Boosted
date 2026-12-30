@@ -14,7 +14,7 @@ does not include the published board's artwork.
 - [x] 3. Viewer
 - [x] 4. Tree search and tournament
 - [x] 5. Train the fugitive
-- [ ] 6. Learning tools
+- [x] 6. Learning tools
 - [ ] 7. Train both sides
 
 The full plan is in [plan.md](plan.md).
@@ -63,6 +63,16 @@ same command to carry on.
     print(game.positions)                        # fugitive, then officers 1 to 5
     game = play(game, legal_actions(game)[0])
     print(game.log, len(game.possible))
+
+### Learn from the trained Mr. X
+
+"Why this move?" shows his chance of escaping, how it ran through the game, and his three
+favourite moves with the facts behind each. Click a round on the line to go back to it. With
+another strategy playing, it shows what he would have done. It stays hidden while Mr. X is.
+
+"See his habits" sums up how he uses black tickets, double moves and stations, and "His
+narrowest escapes" replays games he nearly lost. These come from `python -m train.study`,
+which also corrects his estimates: he is overconfident against strong police.
 
 ## Simulate games
 

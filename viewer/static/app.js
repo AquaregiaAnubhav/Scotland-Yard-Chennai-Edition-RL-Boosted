@@ -150,6 +150,109 @@ function focusStation(s) {
     make("div", "", `${kind[0].toUpperCase() + kind.slice(1)} to ${next[kind].sort((a, b) => a - b).join(", ")}`, info);
 }
 
+// --- learning from the trained Mr. X --------------------------------------
+
+const ticketName = t => TICKET_NAMES[t];
+const moveName = o => `${ticketName(o.ticket)} to ${o.station}${o.double ? ", then move again" : ""}`;
+
+function showWhy(f) {
+  const why = f.why;
+  $("why-body").hidden = !why;
+  $("why-empty").hidden = !!why;
+  if (!why) {
+    $("why-empty").textContent = f.index === 0 ? "Mr. X has not moved yet."
+      : f.positions[0] ? "This needs PyTorch. See the README to install it."
+      : "Hidden with Mr. X, so you can guess first. Tick Show Mr. X to see his reasons.";
+    return;
+  }
+  const own = game.fugitive === "learned";
+  $("why-title").textContent = own ? "Why this move?" : "What the trained Mr. X would do";
+  $("why-chance").replaceChildren(make("b", "", percent0(why.chance)),
+    ` chance of escaping ${own ? "" : "if he took over "}in round ${why.round}`);
+  drawChances(why.chances, why.round);
+  $("options").replaceChildren(...why.options.map(o => {
+    const li = make("li"), move = make("div", "move", undefined, li);
+    make("span", `swatch t${o.ticket}`, undefined, move);
+    make("b", "", moveName(o), move);
+    if (o.played) make("span", "played", "Played", move);
+    make("span", "", percent0(o.share), move).title = "How strongly he prefers this move";
+    make("div", "share", undefined, li).style.width = percent(o.share);
+    make("div", "facts", `Nearest officer ${plural(o.nearest, "move")} away. Police must consider ${plural(o.places, "place")}. ${plural(o.waysOn, "way")} on.`, li);
+    li.onpointerenter = () => $(`s${o.station}`).classList.add("near");
+    li.onpointerleave = () => $(`s${o.station}`).classList.remove("near");
+    return li;
+  }));
+}
+
+const percent0 = x => x > 0.99 ? "over 99%" : x < 0.01 ? "under 1%" : `${Math.round(100 * x)}%`;
+
+/* His chance of escaping before each move. Choosing a round jumps to it. */
+function drawChances(chances, round) {
+  const svg = $("chances"), x = r => 34 + (r - 1) * 10.6, y = c => 8 + 56 * (1 - c);
+  svg.replaceChildren();
+  for (const level of [0, 0.5, 1]) {
+    draw("line", { class: "axis", x1: 34, x2: 280, y1: y(level), y2: y(level) }, svg);
+    draw("text", { class: "tick", x: 29, y: y(level) + 4, "text-anchor": "end" }, svg, `${100 * level}%`);
+  }
+  for (const r of board.revealRounds) draw("text", { class: "tick", x: x(r), y: 80, "text-anchor": "middle" }, svg, r);
+  draw("path", { class: "chance-line", d: "M" + chances.map(([r, c]) => `${x(r)} ${y(c)}`).join("L") }, svg);
+  const now = chances.find(([r]) => r === round);
+  draw("circle", { class: "chance-dot", cx: x(round), cy: y(now[1]), r: 5 }, svg);
+  for (const [r, c, index] of chances) {
+    const hit = draw("rect", { class: "hit", x: x(r) - 5.3, y: 4, width: 10.6, height: 64 }, svg);
+    draw("title", {}, hit, `Round ${r}: ${percent0(c)}`);
+    hit.addEventListener("click", () => { playing = false; showButtons(); go(() => index); });
+  }
+}
+
+async function openHabits() {
+  let h;
+  try { h = (await ask("api/lessons")).habits; } catch (error) { return problem(error); }
+  const body = $("habits-body");
+  body.replaceChildren();
+  $("habits-note").textContent = h
+    ? `From ${h.games.toLocaleString()} games against search police. He escaped ${percent0(h.escaped)} of them.`
+    : "Nothing to show yet. Run python -m train.study first.";
+  if (h) {
+    make("h3", "", "Black tickets", body);
+    make("p", "", `He plays one on ${percent0(h.blackAfterReveal)} of rounds straight after being seen, and on ${percent0(h.blackOnReveal)} of rounds when he is about to be seen. In all other rounds it is ${percent0(h.blackOtherwise)}.`, body);
+    const svg = draw("svg", { viewBox: "0 0 660 150", role: "img", "aria-label": "Share of moves made with a black ticket, by round" }, body);
+    const top = Math.max(0.2, Math.ceil(Math.max(...h.blackByRound) * 5) / 5), y = v => 12 + 108 * (1 - v / top);
+    for (let v = 0; v <= top + 0.01; v += 0.2) {
+      draw("line", { class: "axis", x1: 40, x2: 655, y1: y(v), y2: y(v) }, svg);
+      draw("text", { class: "tick", x: 34, y: y(v) + 4, "text-anchor": "end" }, svg, `${Math.round(100 * v)}%`);
+    }
+    h.blackByRound.forEach((v, i) => {
+      const left = 44 + i * 25.5, height = y(0) - y(v), curve = Math.min(4, height);
+      draw("path", { class: "bar", d: `M${left} ${y(0)}V${y(v) + curve}q0 ${-curve} ${curve} ${-curve}h${17 - 2 * curve}q${curve} 0 ${curve} ${curve}V${y(0)}Z` }, svg);
+      draw("text", { class: "tick", x: left + 8.5, y: 135, "text-anchor": "middle" }, svg, i + 1);
+      draw("title", {}, draw("rect", { class: "hit", x: left - 4, y: 8, width: 25.5, height: 114 }, svg), `Round ${i + 1}: ${percent(v)}`);
+    });
+    make("p", "where", `Share of his moves made with a black ticket, by round. He is seen in rounds ${board.revealRounds.join(", ")}.`, body);
+    make("h3", "", "Double moves", body);
+    make("p", "", `He saves them for danger. He starts one on ${percent0(h.doubleWhenClose)} of his moves when an officer is next to him, ${percent0(h.doubleWhenNear)} when the nearest is two moves away, and ${percent0(h.doubleWhenFar)} when they are farther off.`, body);
+    make("h3", "", "Stations he visits most", body);
+    make("p", "", "Choose one to find it on the map.", body);
+    const list = make("div", "station-links", undefined, body);
+    for (const { station, visits } of h.stations) {
+      const b = make("button", "", station, list);
+      b.title = plural(visits, "visit");
+      b.onclick = () => { $("habits").close(); focusStation(station); };
+    }
+  }
+  $("habits").showModal();
+}
+
+async function showEscapes() {
+  const { escapes } = await ask("api/lessons");
+  $("escapes").hidden = !escapes?.length;
+  for (const e of escapes ?? []) {
+    const li = make("li", "", undefined, $("escape-list"));
+    make("span", "", `In most danger in round ${e.round}`, li);
+    make("button", "", "Watch", li).onclick = () => startGame({ police: e.police, fugitive: "learned", seed: e.seed });
+  }
+}
+
 // --- showing a frame -----------------------------------------------------
 
 function describe(f) {
@@ -248,6 +351,7 @@ function render(f) {
   $("detail").className = "";
   showRounds(f);
   showPlayers(f);
+  showWhy(f);
   showMap(f);
   if (f.over) playing = false;
   showButtons();
@@ -470,6 +574,8 @@ async function main() {
   $("fog").onchange = () => frame && showMap(frame);
   $("simulate").onclick = runMany;
   $("save").onclick = saveGame;
+  $("open-habits").onclick = openHabits;
+  $("close-habits").onclick = () => $("habits").close();
   $("open-tournament").onclick = openTournament;
   $("close-tournament").onclick = () => $("tournament").close();
   document.addEventListener("keydown", e => {
@@ -479,6 +585,7 @@ async function main() {
     if (e.key === "ArrowRight") stepBy(1);
   });
   runClock();
+  showEscapes().catch(problem);
   await startGame(readLineUp());
 }
 main().catch(problem);

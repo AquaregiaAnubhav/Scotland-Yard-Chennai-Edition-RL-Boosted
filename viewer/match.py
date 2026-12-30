@@ -4,6 +4,12 @@ from engine import FUGITIVE, FUGITIVE_WINS, ONGOING, PASS, REVEAL_ROUNDS, decode
 from engine.rng import seeded
 from sim import line_up
 
+
+def _explainer():
+    from train.explain import explain  # needs PyTorch, and is slow to import
+    return explain
+
+
 __all__ = ["FUGITIVE_BOTS", "POLICE_BOTS", "Match"]
 
 
@@ -17,6 +23,7 @@ class Match:
         self._games = [start or new_game(seed)]
         self._moves = [None]
         self._rng = seeded(seed, stream=1)
+        self._thoughts = {}
 
     def _advance(self):
         game = self._games[-1]
@@ -52,7 +59,23 @@ class Match:
             "lastSeen": game.last_seen,
             "move": self._move(index, visible),
             "trail": self._stops(index) if visible else None,
+            "why": self._why(index) if visible else None,
         }
+
+    def _why(self, index):
+        """What the trained Mr. X thought of the latest fugitive move, and how his chances ran."""
+        moves = [i for i in range(1, index + 1) if self._games[i - 1].turn == FUGITIVE]
+        try:
+            for i in moves:
+                if i not in self._thoughts:
+                    self._thoughts[i] = _explainer()(self._games[i - 1], self.police, self._moves[i])
+        except (ImportError, FileNotFoundError):  # PyTorch or the model is not installed
+            return None
+        if not moves:
+            return None
+        return {**self._thoughts[moves[-1]],
+                "chances": [[self._thoughts[i]["round"], self._thoughts[i]["chance"], i]
+                            for i in moves]}
 
     def _stops(self, index):
         """The fugitive's start, then where each of its moves ended."""
