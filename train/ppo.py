@@ -22,6 +22,7 @@ class Trainer:
         self.rate = rate
         self.shuffle = np.random.default_rng(seed)
         self.games_played = self.decisions = 0
+        self.minutes = 0.0  # training time, for stages limited by the clock
 
     # --- playing ---------------------------------------------------------
 
@@ -112,7 +113,8 @@ class Trainer:
         part = path.with_suffix(".part")
         torch.save({"policy": self.policy.state_dict(), "optimiser": self.optimiser.state_dict(),
                     "games": self.games.snapshot(), "shuffle": self.shuffle.bit_generator.state,
-                    "games_played": self.games_played, "decisions": self.decisions}, part)
+                    "games_played": self.games_played, "decisions": self.decisions,
+                    "minutes": self.minutes}, part)
         part.replace(path)  # a crash while saving cannot spoil the last good file
 
     def load(self, path):
@@ -122,3 +124,4 @@ class Trainer:
         self.games.restore(saved["games"])
         self.shuffle.bit_generator.state = saved["shuffle"]
         self.games_played, self.decisions = saved["games_played"], saved["decisions"]
+        self.minutes = saved.get("minutes", 0.0)

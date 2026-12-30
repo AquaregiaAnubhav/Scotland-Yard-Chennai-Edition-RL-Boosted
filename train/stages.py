@@ -1,10 +1,10 @@
 """The stages of a training run. Each saves as it goes and carries on if restarted.
 
-1. Mr. X learns against the quick police.
-2. Heavy search police play him while their preferences are recorded.
-3. A network learns to imitate them, and he trains against it.
-4. Stages 2 and 3 again, now recording how heavy search handles the stronger Mr. X.
-5. A final exam against real search police.
+`python -m train` uses simple(), against_search() and exam().
+
+everything() is an earlier plan that trained against a network imitating heavy search. The
+imitation proved far weaker than the original (Mr. X beat it 98% of the time, against 53%
+for the real one), and 1.3 million games against it brought no measurable gain.
 """
 import time
 from datetime import datetime
@@ -120,10 +120,39 @@ def sharpen(folder, number, target, device, **options):
     practise(trainer, folder / f"mr-x-{number}.pt", target, f"Round {number}", team=teams[0])
 
 
-def exam(folder, number, device, papers):
+def against_search(folder, minutes, device="cpu", **options):
+    """Train against real light search police. Slow games, but no imitation to exploit."""
+    path = folder / "mr-x-search.pt"
+    light = "search-light"
+    teams = [(light,) * 5, (light, "blocker", light, "net", light), *SIMPLE_TEAMS[2:]]
+    options = {"games": 384, "steps": 32, "batch": 2048, "rate": 3e-4, "undecided": 0.003, **options}
+    trainer = Trainer(teams, weights=[.75, .1, .05, .1], device=device, seed=700_000_000, **options)
+    if path.exists():
+        trainer.load(path)
+        log(f"Real search police: carrying on from {trainer.games_played:,} games")
+    else:
+        trainer.policy.load_state_dict(load_policy(folder / "mr-x-0.pt").state_dict())
+    minutes_done = trainer.minutes
+    start = saved = checked = time.monotonic()
+    while trainer.minutes < minutes:
+        trainer.iterate()
+        now = time.monotonic()
+        trainer.minutes = minutes_done + (now - start) / 60
+        if now - saved > SAVE_EVERY:
+            trainer.save(path)
+            saved = now
+        if now - checked > 1200:
+            wins = trainer.evaluate(teams[0], 600, CHECK_SEED)
+            log(f"Real search police: {trainer.minutes:.0f} of {minutes} minutes, "
+                f"{trainer.games_played:,} games, wins {wins:.1%} against {light}")
+            checked = time.monotonic()
+    trainer.save(path)
+
+
+def exam(folder, name, device, papers):
     """Mr. X against real search police he never trained on, in games kept for this."""
     trainer = Trainer(SIMPLE_TEAMS[:1], games=1, device=device)
-    trainer.policy.load_state_dict(load_policy(folder / f"mr-x-{number}.pt").state_dict())
+    trainer.policy.load_state_dict(load_policy(folder / f"{name}.pt").state_dict())
     for police, games in papers:
         wins = played = 0
         while played < games:
@@ -132,7 +161,7 @@ def exam(folder, number, device, papers):
                                                    best_move=True))
             played += count
             low, high = margin(wins, played)
-            log(f"Exam against {police}: {wins} wins in {played} games, {wins / played:.0%} "
+            log(f"Exam of {name} against {police}: {wins} wins in {played} games, {wins / played:.0%} "
                 f"(likely {low:.0%} to {high:.0%})")
 
 
@@ -146,5 +175,5 @@ def everything(folder=RUNS, device="xpu", first_games=1_000_000, games=(1_500_00
         record(folder, number, length, device, **recorder)
         imitate(folder, number, device, **fitting)
         sharpen(folder, number, count, device, **trainer)
-    exam(folder, len(games), device, papers)
+    exam(folder, f"mr-x-{len(games)}", device, papers)
     log("Everything is finished")

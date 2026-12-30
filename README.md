@@ -45,9 +45,9 @@ to watch. The server only accepts connections from this computer.
     .venv\Scripts\python -m train
 
 The install line is for Intel graphics. Mr. X is rewarded only for winning (+1) or losing
-(-1). He first learns against the quick police. Heavy search police then play him while
-their preferences are recorded, a network learns to imitate them, and he trains against
-that. This is done twice, followed by an exam against the real search police.
+(-1). He first plays a million games against the quick police, then two hours against real
+light search police. An exam against medium and heavy search police, which he never trains
+against, compares the versions from before and after those two hours.
 
 The full run takes several hours. Progress goes to `runs/log.txt`. If it is stopped, run the
 same command to carry on.
