@@ -14,6 +14,7 @@ from viewer.match import Match
 from viewer.server import make_server, tournament_summary
 
 TEAM = ["net", "chaser", "blocker", "random", "net"]
+PAIRINGS = len(POLICE_BOTS) * len(FUGITIVE_BOTS)
 SEARCH = ["search-light", "search-medium", "search-heavy"]
 
 
@@ -117,7 +118,7 @@ def test_board_description(site):
     board = ask(site + "/api/board")
     assert len(board["stations"]) == 199 and len(board["links"]) == 467
     assert board["police"] == ["random", "chaser", "net", "blocker", *SEARCH]
-    assert board["fugitive"] == ["random", "runner", "ghost", *SEARCH]
+    assert board["fugitive"] == ["random", "runner", "ghost", *SEARCH, "learned"]
 
 
 def test_playing_a_game_over_the_network(site):
@@ -187,11 +188,11 @@ def test_a_waiting_simulation_can_be_cancelled(site):
 def test_tournament_results_are_shown(tmp_path, monkeypatch):
     path = tmp_path / "t.json"
     monkeypatch.setattr(tournament, "RESULTS", path)
-    assert tournament_summary() == {"results": {}, "toughest": None, "missing": 42}
+    assert tournament_summary() == {"results": {}, "toughest": None, "missing": PAIRINGS}
     tournament.run(path, police=["net"], fugitives=["ghost"], games=lambda p, f: 50)
     summary = tournament_summary()
     assert summary["results"]["net"]["ghost"]["games"] == 50
-    assert summary["missing"] == 41 and summary["toughest"] is None  # too early to say
+    assert summary["missing"] == PAIRINGS - 1 and summary["toughest"] is None  # too early to say
 
 
 def test_toughest_police_are_named_once_every_pairing_is_played(tmp_path, monkeypatch):

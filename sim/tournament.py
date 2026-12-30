@@ -33,9 +33,10 @@ def load(path=RESULTS, current_only=False):
 
 
 def run(path=RESULTS, police=tuple(POLICE_BOTS), fugitives=tuple(FUGITIVE_BOTS), games=games_for,
-        on_pair=lambda police, fugitive, result: None):
+        on_pair=lambda police, fugitive, result: None, keep_older=False):
+    """Play what is missing. `keep_older` accepts saved results from earlier versions of the code."""
     path = Path(path)
-    results = load(path, current_only=True)
+    results = load(path, current_only=not keep_older)
     for p in police:
         for f in fugitives:
             if f in results.get(p, {}):

@@ -1,4 +1,6 @@
 """Batch games: repeatable, faithful to single games, and correctly summarised."""
+import json
+
 import numpy as np
 import pytest
 
@@ -116,6 +118,15 @@ def test_tournament_is_saved_and_can_be_resumed(tmp_path):
     assert saved["net"]["ghost"] == {"games": 50, "police": expected}
     tournament.run(path, games=games, on_pair=lambda p, f, _: played.append((p, f)), **pairs)
     assert len(played) == 4                                   # nothing was played again
+
+
+def test_missing_pairings_can_be_added_to_older_results(tmp_path):
+    path = tmp_path / "t.json"
+    old = {"games": 7, "police": 3}
+    path.write_text(json.dumps({"code": "old", "results": {"net": {"ghost": old}}}))
+    results = tournament.run(path, police=["net"], fugitives=["ghost", "runner"],
+                             games=lambda p, f: 50, keep_older=True)
+    assert results["net"]["ghost"] == old and results["net"]["runner"]["games"] == 50
 
 
 def test_tournament_forgets_results_from_older_code(tmp_path):

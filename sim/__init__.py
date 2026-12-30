@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import numba
 import numpy as np
 
-from bots import bot_number
+from bots import LEARNED, bot_number
 from engine import FUGITIVE_WINS, POLICE_WIN
 from engine.cores import FAST_CPUS
 from sim import core
@@ -66,6 +66,12 @@ def simulate(games, police, fugitive, seed=0, threads=None, on_progress=lambda d
     `on_progress` is called a few times a second with the number of games finished.
     Returning False stops the run and raises Cancelled.
     """
+    if fugitive == LEARNED:
+        from train.play import play_batch  # slow to import, so only when he is needed
+        columns = play_batch(games, line_up(police), seed, on_progress)
+        if columns is None:
+            raise Cancelled
+        return Result(seed, *columns)
     bots = np.array([bot_number(fugitive, "fugitive")]
                     + [bot_number(name, "police") for name in line_up(police)])
     threads = min(threads or DEFAULT_THREADS, numba.config.NUMBA_NUM_THREADS)

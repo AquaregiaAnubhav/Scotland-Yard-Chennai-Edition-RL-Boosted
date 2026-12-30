@@ -6,7 +6,7 @@ const TICKET_NAMES = ["Taxi", "Bus", "Underground", "Black", "Double move"];
 const OFFICER_COLOURS = ["#2467c9", "#c8431f", "#3b7d23", "#7a45b8", "#0e7c93"];
 const BOT_NAMES = { random: "Random", chaser: "Chaser", net: "Net", blocker: "Blocker",
                     runner: "Runner", ghost: "Ghost", "search-light": "Search, light",
-                    "search-medium": "Search, medium", "search-heavy": "Search, heavy" };
+                    "search-medium": "Search, medium", "search-heavy": "Search, heavy", learned: "Trained" };
 const SAVED = "saved-games";
 
 let board, spots, game = null, frame = null, playing = false, movedAt = 0;
@@ -332,15 +332,15 @@ function buildForm() {
     const select = make("select", "", undefined, label);
     select.id = `officer${p}`;
     fill(select, board.police);
-    select.value = "blocker";
+    select.value = "search-heavy";
     select.onchange = () => {
       const chosen = readLineUp().police;
       $("everyone").value = chosen.every(c => c === chosen[0]) ? chosen[0] : "";
     };
   }
   fill($("fugitive"), board.fugitive);
-  $("fugitive").value = "ghost";
-  $("everyone").value = "blocker";
+  $("fugitive").value = "learned";
+  $("everyone").value = "search-heavy";
   $("everyone").onchange = e => {
     if (e.target.value) for (let p = 1; p <= 5; p++) $(`officer${p}`).value = e.target.value;
   };

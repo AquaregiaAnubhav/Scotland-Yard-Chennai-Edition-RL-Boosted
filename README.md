@@ -13,7 +13,7 @@ does not include the published board's artwork.
 - [x] 2. Simple bots and fast simulation
 - [x] 3. Viewer
 - [x] 4. Tree search and tournament
-- [ ] 5. Train the fugitive
+- [x] 5. Train the fugitive
 - [ ] 6. Learning tools
 - [ ] 7. Train both sides
 
@@ -49,6 +49,9 @@ The install line is for Intel graphics. Mr. X is rewarded only for winning (+1) 
 light search police. An exam against medium and heavy search police, which he never trains
 against, compares the versions from before and after those two hours.
 
+The version in `models/mr-x.pt` escaped heavy search police in 424 of 500 exam games (85%).
+The best hand-written fugitive manages about 4 in 10.
+
 The full run takes several hours. Progress goes to `runs/log.txt`. If it is stopped, run the
 same command to carry on.
 
@@ -82,6 +85,7 @@ same command to carry on.
 | `runner` | stay as far as possible from the nearest officer |
 | `ghost` | stay out of reach, then keep the most hiding places open |
 | `search-light`, `-medium`, `-heavy` | play out 1,000, 5,000 or 20,000 futures before each move |
+| `learned` | the trained network in `models/mr-x.pt` (needs PyTorch) |
 
 `--table` compares the quick strategies. `--tournament` plays every pairing, including the
 slow searches, and saves each result to `results/tournament.json`. If it is stopped, it

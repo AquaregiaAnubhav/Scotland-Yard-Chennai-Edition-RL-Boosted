@@ -38,13 +38,13 @@ def _print_rates(results):
         print(f"{police:<15}" + "".join(f"{rate:>15.1%}" for rate in rates))
 
 
-def _tournament():
+def _tournament(keep_older):
     start = time.perf_counter()
 
     def report(police, fugitive, result):
         print(f"{time.perf_counter() - start:7.0f} s  {police} against {fugitive}: police won "
               f"{result.police_wins:,} of {result.games:,}", flush=True)
-    results = tournament.run(on_pair=report)
+    results = tournament.run(on_pair=report, keep_older=keep_older)
     _print_rates(results)
     best, rival = tournament.toughest(results)
     print(f"\nToughest police: {best}. Their hardest opponent is {rival}.")
@@ -60,11 +60,13 @@ def main(argv=None):
     parser.add_argument("--table", action="store_true", help="compare the quick strategies")
     parser.add_argument("--tournament", action="store_true",
                         help="play every pairing and save the results (slow, can be resumed)")
+    parser.add_argument("--keep-older", action="store_true",
+                        help="with --tournament: keep results from earlier versions of the code")
     args = parser.parse_args(argv)
     if args.games < 1:
         parser.error("--games must be at least 1")
     if args.tournament:
-        return _tournament()
+        return _tournament(args.keep_older)
     if args.table:
         return _table(args.games, args.seed)
     team = args.police.split(",")
