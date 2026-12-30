@@ -4,6 +4,7 @@ Each round trains the police against every Mr. X so far, then a new Mr. X agains
 police team so far. Half of the games are against the newest rival. Older ones and a few
 hand-written bots stay in the mix so that neither side forgets how to beat them.
 """
+import argparse
 import time
 
 import torch
@@ -122,12 +123,17 @@ def final_exam(folder=RUNS, device="cpu", rounds=3, games=1000, bot_games=300):
 
 
 def main():
+    parser = argparse.ArgumentParser(prog="python -m train.rivals", description="Train both sides.")
+    parser.add_argument("--device", default="xpu" if torch.xpu.is_available() else "cpu",
+                        help="xpu is faster but needs about 5 GB of memory; cpu needs about 2 GB")
+    parser.add_argument("--minutes", type=float, default=30, help="length of each stage")
+    args = parser.parse_args()
+    device = args.device
     stay_awake()
     torch.set_num_threads(max(1, len(FAST_CPUS) // 2))
-    device = "xpu" if torch.xpu.is_available() else "cpu"
     log(f"Training both sides, on {device}")
     try:
-        alternate(device=device)
+        alternate(device=device, minutes=args.minutes)
         final_exam(device=device)
         log("Both sides are finished")
     except Exception as problem:

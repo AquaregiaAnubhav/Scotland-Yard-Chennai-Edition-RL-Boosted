@@ -62,7 +62,7 @@ same command to carry on.
 The police learn too, rewarded as a team for winning, without ever being told where Mr. X
 is. The sides then take turns: each trains against the other's newest and older versions.
 This needs the files in `runs/` from `python -m train`, takes about three and a half hours,
-and can be stopped and resumed.
+and can be stopped and resumed. With little free memory, add `--device cpu --minutes 45`.
 
 ## Use the engine
 
