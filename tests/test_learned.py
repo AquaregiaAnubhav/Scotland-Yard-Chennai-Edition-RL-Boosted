@@ -6,7 +6,7 @@ import pytest
 import torch
 
 from bots import choose
-from engine import ONGOING, legal_actions, new_game
+from engine import game_from, legal_actions, new_game
 from engine.rng import seeded
 from sim import Cancelled, simulate
 from viewer.match import Match
@@ -15,10 +15,15 @@ torch.set_num_threads(2)
 TEAM = ["net", "blocker", "chaser", "blocker", "net"]
 
 
-def test_watched_games_match_simulated_ones():
-    result = simulate(30, TEAM, "learned", seed=70)
-    for i in range(30):
-        match, index = Match(TEAM, "learned", 70 + i), 0
+MIXED = ["learned", "net", "learned", "blocker", "random"]
+
+
+@pytest.mark.parametrize("team, fugitive", [(TEAM, "learned"), (["learned"] * 5, "learned-2"),
+                                            (MIXED, "learned-2"), (MIXED, "ghost")])
+def test_watched_games_match_simulated_ones(team, fugitive):
+    result = simulate(20, team, fugitive, seed=70)
+    for i in range(20):
+        match, index = Match(team, fugitive, 70 + i), 0
         while not (frame := match.frame(index, True))["over"]:
             index += 1
         assert frame["round"] == result.rounds[i]
@@ -28,6 +33,23 @@ def test_watched_games_match_simulated_ones():
 
 def test_he_plays_well():
     assert simulate(400, "blocker", "learned", seed=10**6).fugitive_wins > 360
+
+
+def test_trained_police_play_well():
+    assert simulate(400, "learned", "ghost", seed=10**6).police_wins > 360
+    assert simulate(400, "learned", "learned", seed=10**6).police_wins > 240
+
+
+def test_the_newer_fugitive_copes_better_with_trained_police():
+    newer, older = (simulate(400, "learned", f, seed=10**6).fugitive_wins for f in ("learned-2", "learned"))
+    assert newer > older + 100
+
+
+def test_trained_police_cannot_tell_where_he_really_is():
+    places = {60, 76, 100, 128, 140}
+    picks = {choose(game_from(fugitive=f, police=(1, 50, 90, 150, 199), turn=2, possible=places),
+                    "learned", seeded(0)) for f in places}
+    assert len(picks) == 1
 
 
 def test_results_do_not_depend_on_how_games_are_grouped():

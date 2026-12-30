@@ -3,7 +3,6 @@ import numpy as np
 
 from bots import bot_number
 from engine.core import FUGITIVE_WINS, ONGOING, WINNER
-from train import core
 from train.games import Games
 
 
@@ -13,11 +12,7 @@ def escape_rate(fugitive, team, games, seed, networks=None):
     bot = np.array([bot_number(fugitive, "fugitive") if isinstance(fugitive, str) else -1])
     escaped = 0
     while len(table.states):
-        while True:
-            rows = np.flatnonzero(core.run_fugitives(table.states, table.rngs, table.team, bot))
-            if not len(rows):
-                break
-            table._network_moves(rows, fugitive)
+        table.run_fugitive(bot, fugitive)
         table.run_police()
         winner = table.states[:, WINNER]
         escaped += int((winner == FUGITIVE_WINS).sum())

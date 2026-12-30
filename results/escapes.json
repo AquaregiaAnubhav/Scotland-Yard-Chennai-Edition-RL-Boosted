@@ -1,50 +1,42 @@
 [
  {
-  "seed": 900000235,
+  "seed": 900000401,
   "police": [
-   "search-heavy",
-   "search-heavy",
-   "search-heavy",
-   "search-heavy",
-   "search-heavy"
+   "learned",
+   "learned",
+   "learned",
+   "learned",
+   "learned"
   ],
-  "round": 15
- },
- {
-  "seed": 900000264,
-  "police": [
-   "search-heavy",
-   "search-heavy",
-   "search-heavy",
-   "search-heavy",
-   "search-heavy"
-  ],
-  "round": 20
- },
- {
-  "seed": 900000216,
-  "police": [
-   "search-heavy",
-   "search-heavy",
-   "search-heavy",
-   "search-heavy",
-   "search-heavy"
-  ],
-  "round": 18
- },
- {
-  "seed": 900000193,
-  "police": [
-   "search-heavy",
-   "search-heavy",
-   "search-heavy",
-   "search-heavy",
-   "search-heavy"
-  ],
+  "fugitive": "learned-2",
   "round": 11
  },
  {
-  "seed": 900000128,
+  "seed": 900002943,
+  "police": [
+   "learned",
+   "learned",
+   "learned",
+   "learned",
+   "learned"
+  ],
+  "fugitive": "learned-2",
+  "round": 22
+ },
+ {
+  "seed": 900002201,
+  "police": [
+   "learned",
+   "learned",
+   "learned",
+   "learned",
+   "learned"
+  ],
+  "fugitive": "learned-2",
+  "round": 11
+ },
+ {
+  "seed": 900000002,
   "police": [
    "search-heavy",
    "search-heavy",
@@ -52,6 +44,19 @@
    "search-heavy",
    "search-heavy"
   ],
-  "round": 21
+  "fugitive": "learned-2",
+  "round": 8
+ },
+ {
+  "seed": 900000255,
+  "police": [
+   "search-heavy",
+   "search-heavy",
+   "search-heavy",
+   "search-heavy",
+   "search-heavy"
+  ],
+  "fugitive": "learned-2",
+  "round": 11
  }
 ]

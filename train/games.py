@@ -86,6 +86,14 @@ class Games(_Table):
     def _number(self, bot):
         return -1 - self._names.index(bot) if bot in self._networks else bot_number(bot, "police")
 
+    def run_fugitive(self, bot, player=None):
+        """Play Mr. X's move with one bot number (as an array), or with `player` if it is -1."""
+        while True:
+            rows = np.flatnonzero(core.run_fugitives(self.states, self.rngs, self.team * 0, bot))
+            if not len(rows):
+                return
+            self._network_moves(rows, player)
+
     def run_police(self):
         """Play every officer's move, stopping games that end."""
         while True:

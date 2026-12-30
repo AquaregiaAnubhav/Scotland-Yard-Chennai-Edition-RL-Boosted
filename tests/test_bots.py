@@ -11,8 +11,8 @@ from engine.rng import seeded
 FAR = (190, 191, 192, 193, 194)
 # The three search strengths share one implementation, so the lightest stands in for all.
 HEAVIER = ("search-medium", "search-heavy")
-POLICE = [name for name in POLICE_BOTS if name not in HEAVIER]
-FUGITIVES = [name for name in FUGITIVE_BOTS if name not in (*HEAVIER, "learned")]
+POLICE = [name for name in POLICE_BOTS if name not in HEAVIER and "learned" not in name]
+FUGITIVES = [name for name in FUGITIVE_BOTS if name not in HEAVIER and "learned" not in name]
 THINKING_POLICE = [name for name in POLICE if name != "random"]
 
 

@@ -1,5 +1,5 @@
 {
- "code": "3f61acfca87e7f2b",
+ "code": "ee6b7b95b034ea9d",
  "results": {
   "random": {
    "random": {
@@ -27,6 +27,10 @@
     "police": 3
    },
    "learned": {
+    "games": 20000,
+    "police": 2
+   },
+   "learned-2": {
     "games": 20000,
     "police": 2
    }
@@ -59,6 +63,10 @@
    "learned": {
     "games": 20000,
     "police": 463
+   },
+   "learned-2": {
+    "games": 20000,
+    "police": 404
    }
   },
   "net": {
@@ -89,6 +97,10 @@
    "learned": {
     "games": 20000,
     "police": 126
+   },
+   "learned-2": {
+    "games": 20000,
+    "police": 304
    }
   },
   "blocker": {
@@ -119,6 +131,10 @@
    "learned": {
     "games": 20000,
     "police": 225
+   },
+   "learned-2": {
+    "games": 20000,
+    "police": 405
    }
   },
   "search-light": {
@@ -149,6 +165,10 @@
    "learned": {
     "games": 600,
     "police": 29
+   },
+   "learned-2": {
+    "games": 600,
+    "police": 61
    }
   },
   "search-medium": {
@@ -179,6 +199,10 @@
    "learned": {
     "games": 200,
     "police": 21
+   },
+   "learned-2": {
+    "games": 200,
+    "police": 30
    }
   },
   "search-heavy": {
@@ -209,6 +233,44 @@
    "learned": {
     "games": 100,
     "police": 17
+   },
+   "learned-2": {
+    "games": 100,
+    "police": 18
+   }
+  },
+  "learned": {
+   "random": {
+    "games": 20000,
+    "police": 20000
+   },
+   "runner": {
+    "games": 20000,
+    "police": 19360
+   },
+   "ghost": {
+    "games": 20000,
+    "police": 19231
+   },
+   "search-light": {
+    "games": 600,
+    "police": 456
+   },
+   "search-medium": {
+    "games": 200,
+    "police": 154
+   },
+   "search-heavy": {
+    "games": 100,
+    "police": 80
+   },
+   "learned": {
+    "games": 20000,
+    "police": 15063
+   },
+   "learned-2": {
+    "games": 20000,
+    "police": 6227
    }
   }
  }

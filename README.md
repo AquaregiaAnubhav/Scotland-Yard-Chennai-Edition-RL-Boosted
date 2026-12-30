@@ -15,7 +15,7 @@ does not include the published board's artwork.
 - [x] 4. Tree search and tournament
 - [x] 5. Train the fugitive
 - [x] 6. Learning tools
-- [ ] 7. Train both sides
+- [x] 7. Train both sides
 
 The full plan is in [plan.md](plan.md).
 
@@ -62,7 +62,8 @@ same command to carry on.
 The police learn too, rewarded as a team for winning, without ever being told where Mr. X
 is. The sides then take turns: each trains against the other's newest and older versions.
 This needs the files in `runs/` from `python -m train`, takes about three and a half hours,
-and can be stopped and resumed. With little free memory, add `--device cpu --minutes 45`.
+and can be stopped and resumed. After three rounds, the trained police caught `learned` in 75%
+of 20,000 games and `learned-2` in 31%, more than any other police team. With little free memory, add `--device cpu --minutes 45`.
 
 ## Use the engine
 
@@ -97,6 +98,7 @@ which also corrects his estimates: he is overconfident against strong police.
 | `net` | get close to every possible location |
 | `blocker` | cover the places teammates are not covering |
 | `search-light`, `-medium`, `-heavy` | play out 1,000, 5,000 or 20,000 futures before each move |
+| `learned` | a trained team, in `models/police.pt` (needs PyTorch) |
 
 | Fugitive | Idea |
 |---|---|
@@ -104,7 +106,8 @@ which also corrects his estimates: he is overconfident against strong police.
 | `runner` | stay as far as possible from the nearest officer |
 | `ghost` | stay out of reach, then keep the most hiding places open |
 | `search-light`, `-medium`, `-heavy` | play out 1,000, 5,000 or 20,000 futures before each move |
-| `learned` | the trained network in `models/mr-x.pt` (needs PyTorch) |
+| `learned` | trained against bots only, in `models/mr-x.pt` (needs PyTorch) |
+| `learned-2` | then trained in turn with the police, in `models/mr-x-2.pt` |
 
 `--table` compares the quick strategies. `--tournament` plays every pairing, including the
 slow searches, and saves each result to `results/tournament.json`. If it is stopped, it

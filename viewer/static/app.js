@@ -6,7 +6,7 @@ const TICKET_NAMES = ["Taxi", "Bus", "Underground", "Black", "Double move"];
 const OFFICER_COLOURS = ["#2467c9", "#c8431f", "#3b7d23", "#7a45b8", "#0e7c93"];
 const BOT_NAMES = { random: "Random", chaser: "Chaser", net: "Net", blocker: "Blocker",
                     runner: "Runner", ghost: "Ghost", "search-light": "Search, light",
-                    "search-medium": "Search, medium", "search-heavy": "Search, heavy", learned: "Trained" };
+                    "search-medium": "Search, medium", "search-heavy": "Search, heavy", learned: "Trained", "learned-2": "Trained, newest" };
 const SAVED = "saved-games";
 
 let board, spots, game = null, frame = null, playing = false, movedAt = 0;
@@ -165,7 +165,7 @@ function showWhy(f) {
       : "Hidden with Mr. X, so you can guess first. Tick Show Mr. X to see his reasons.";
     return;
   }
-  const own = game.fugitive === "learned";
+  const own = game.fugitive.startsWith("learned");
   $("why-title").textContent = own ? "Why this move?" : "What the trained Mr. X would do";
   $("why-chance").replaceChildren(make("b", "", percent0(why.chance)),
     ` chance of escaping ${own ? "" : "if he took over "}in round ${why.round}`);
@@ -211,7 +211,7 @@ async function openHabits() {
   const body = $("habits-body");
   body.replaceChildren();
   $("habits-note").textContent = h
-    ? `From ${h.games.toLocaleString()} games against search police. He escaped ${percent0(h.escaped)} of them.`
+    ? `From ${h.games.toLocaleString()} games against search and trained police. He escaped ${percent0(h.escaped)} of them.`
     : "Nothing to show yet. Run python -m train.study first.";
   if (h) {
     make("h3", "", "Black tickets", body);
@@ -248,8 +248,8 @@ async function showEscapes() {
   $("escapes").hidden = !escapes?.length;
   for (const e of escapes ?? []) {
     const li = make("li", "", undefined, $("escape-list"));
-    make("span", "", `In most danger in round ${e.round}`, li);
-    make("button", "", "Watch", li).onclick = () => startGame({ police: e.police, fugitive: "learned", seed: e.seed });
+    make("span", "", `${BOT_NAMES[e.police[0]]} police, round ${e.round}`, li);
+    make("button", "", "Watch", li).onclick = () => startGame({ police: e.police, fugitive: e.fugitive, seed: e.seed });
   }
 }
 
@@ -436,15 +436,15 @@ function buildForm() {
     const select = make("select", "", undefined, label);
     select.id = `officer${p}`;
     fill(select, board.police);
-    select.value = "search-heavy";
+    select.value = "learned";
     select.onchange = () => {
       const chosen = readLineUp().police;
       $("everyone").value = chosen.every(c => c === chosen[0]) ? chosen[0] : "";
     };
   }
   fill($("fugitive"), board.fugitive);
-  $("fugitive").value = "learned";
-  $("everyone").value = "search-heavy";
+  $("fugitive").value = "learned-2";
+  $("everyone").value = "learned";
   $("everyone").onchange = e => {
     if (e.target.value) for (let p = 1; p <= 5; p++) $(`officer${p}`).value = e.target.value;
   };

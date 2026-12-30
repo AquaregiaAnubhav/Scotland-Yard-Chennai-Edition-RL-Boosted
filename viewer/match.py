@@ -68,7 +68,8 @@ class Match:
         try:
             for i in moves:
                 if i not in self._thoughts:
-                    self._thoughts[i] = _explainer()(self._games[i - 1], self.police, self._moves[i])
+                    self._thoughts[i] = _explainer()(self._games[i - 1], self.police, self.fugitive,
+                                                         self._moves[i])
         except (ImportError, FileNotFoundError):  # PyTorch or the model is not installed
             return None
         if not moves:

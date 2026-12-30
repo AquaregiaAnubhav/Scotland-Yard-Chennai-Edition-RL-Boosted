@@ -12,10 +12,11 @@ from engine.core import BLACK, FUGITIVE_TICKETS
 from engine.jit import ROOT
 from train import core
 from train.model import batch_from, log_probabilities
-from train.play import _load
+from train.play import MODELS, load
 
 ESTIMATES = ROOT / "models" / "estimates.json"
 SHOWN = 3
+NEWEST = "learned-2"
 
 
 @lru_cache(maxsize=1)
@@ -23,13 +24,13 @@ def _corrections():
     return json.loads(ESTIMATES.read_text(encoding="utf-8")) if ESTIMATES.exists() else {}
 
 
-def corrected(chance, team):
+def corrected(chance, team, name):
     """His own estimate, adjusted by how such estimates turned out against these police.
 
     He is overconfident against strong teams and too gloomy against weak ones. A mixed
     team gets the average adjustment of its officers.
     """
-    known = _corrections()
+    known = _corrections().get(name, {})
     pairs = [known.get(name, known.get("blocker", [1.0, 0.0])) for name in team]
     scale, shift = np.mean(pairs, axis=0)
     chance = np.clip(chance, 1e-4, 1 - 1e-4)
@@ -47,11 +48,15 @@ def _ways_on(game):
 
 
 @torch.no_grad()
-def explain(game, team, played=None):
-    """His chance of escaping and favourite moves, always including the move `played`."""
+def explain(game, team, name=NEWEST, played=None):
+    """If `name` is not a trained Mr. X, the newest one gives his view instead.
+
+    His chance of escaping and favourite moves, always including the move `played`."""
+    if ("fugitive", name) not in MODELS:
+        name = NEWEST
     view = core.observe(game.state[None])
     batch = batch_from(view)
-    logits, value = _load()(batch)
+    logits, value = load("fugitive", name)(batch)
     shares = log_probabilities(logits, batch)[0][:batch.real].exp().numpy()
     order = np.argsort(-shares, kind="stable")[:SHOWN].tolist()
     if played is not None:
@@ -67,5 +72,5 @@ def explain(game, team, played=None):
                         "nearest": int(closest_officer(game.state, station)),
                         "places": len(after.possible), "waysOn": _ways_on(after),
                         "played": int(view.actions[row]) == played})
-    chance = corrected(np.array([(float(value[0]) + 1) / 2]), team)[0]
+    chance = corrected(np.array([(float(value[0]) + 1) / 2]), team, name)[0]
     return {"round": game.round + 1, "chance": round(float(chance), 4), "options": options}

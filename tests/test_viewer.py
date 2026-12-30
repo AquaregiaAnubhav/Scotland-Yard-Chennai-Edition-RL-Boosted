@@ -117,8 +117,8 @@ def test_page_and_its_files_are_served(site):
 def test_board_description(site):
     board = ask(site + "/api/board")
     assert len(board["stations"]) == 199 and len(board["links"]) == 467
-    assert board["police"] == ["random", "chaser", "net", "blocker", *SEARCH]
-    assert board["fugitive"] == ["random", "runner", "ghost", *SEARCH, "learned"]
+    assert board["police"] == ["random", "chaser", "net", "blocker", *SEARCH, "learned"]
+    assert board["fugitive"] == ["random", "runner", "ghost", *SEARCH, "learned", "learned-2"]
 
 
 def test_playing_a_game_over_the_network(site):
