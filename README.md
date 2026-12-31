@@ -294,7 +294,11 @@ On chips that mix fast and slow cores, Windows runs use only the fast ones
 (`engine/cores.py`). [plan.md](plan.md) is the original plan, and some of it changed along the
 way.
 
-## Credits
+## Licence and credits
 
-Station connections come from an MIT-licensed project. Details and other sources are in
-[THIRD_PARTY.md](THIRD_PARTY.md).
+The code, trained players and map drawing are under the [MIT licence](LICENSE): you may use,
+change and share them, as long as you keep the copyright notice. The licence does not cover the
+name "Scotland Yard", which belongs to its owner.
+
+Station connections come from another MIT-licensed project, whose notice must be kept too.
+Details and other sources are in [THIRD_PARTY.md](THIRD_PARTY.md).

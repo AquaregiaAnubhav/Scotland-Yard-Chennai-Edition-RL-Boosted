@@ -3,6 +3,8 @@ name = "scotland-yard-rl"
 version = "0.1.0"
 description = "A hidden-movement pursuit game: watch, simulate and train the fugitive"
 requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY.md"]
 dependencies = ["numba==0.68.1", "numpy==2.5.5"]
 
 [project.optional-dependencies]

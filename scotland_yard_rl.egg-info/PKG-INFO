@@ -1,0 +1,16 @@
+Metadata-Version: 2.4
+Name: scotland-yard-rl
+Version: 0.1.0
+Summary: A hidden-movement pursuit game: watch, simulate and train the fugitive
+License-Expression: MIT
+Requires-Python: >=3.12
+License-File: LICENSE
+License-File: THIRD_PARTY.md
+Requires-Dist: numba==0.68.1
+Requires-Dist: numpy==2.5.5
+Provides-Extra: train
+Requires-Dist: torch>=2.16; extra == "train"
+Provides-Extra: dev
+Requires-Dist: pytest==9.2.0; extra == "dev"
+Requires-Dist: pytest-xdist==3.9.0; extra == "dev"
+Dynamic: license-file
