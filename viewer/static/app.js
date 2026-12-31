@@ -52,10 +52,59 @@ const playerName = p => p === 0 ? "Mr. X" : `Officer ${p}`;
 
 // --- map -----------------------------------------------------------------
 
+/* For the classic map. Bend a line just enough to stay clear of stations it does not serve. */
+function curve(a, b, kind) {
+  const [ax, ay] = spots[a], [bx, by] = spots[b];
+  if (kind === "taxi") return `M${ax} ${ay}L${bx} ${by}`;
+  const dx = bx - ax, dy = by - ay;
+  const side = kind === "underground" ? -1 : 1;
+  let best = null;
+  for (let i = 0; i <= 12; i++) for (const sign of i ? [side, -side] : [side]) {
+    const bend = sign * (0.04 + i * 0.04);
+    const cx = (ax + bx) / 2 - dy * bend * 2, cy = (ay + by) / 2 + dx * bend * 2;
+    let crowding = 0;
+    for (let k = 1; k < 24; k++) {
+      const t = k / 24, u = 1 - t;
+      const x = u * u * ax + 2 * u * t * cx + t * t * bx, y = u * u * ay + 2 * u * t * cy + t * t * by;
+      if (x < 15 || y < 15 || x > 1600 - 15 || y > 1200 - 15) crowding += 60;
+      for (const s in spots) if (s != a && s != b) {
+        const gap = Math.hypot(x - spots[s][0], y - spots[s][1]);
+        if (gap < 30) crowding += 30 - gap;
+      }
+    }
+    const cost = crowding + 260 * Math.abs(bend);
+    if (!best || cost < best.cost) best = { cost, d: `M${ax} ${ay}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${bx} ${by}` };
+  }
+  return best.d;
+}
+
+function drawChennai(map, lines) {
+  const [x, y, width, height] = board.view;
+  draw("image", { href: "map.webp", x, y, width, height }, map);
+  map.append(lines);
+  for (const kind of ["taxi", "boat", "bus", "underground"]) for (const r of board.routes) if (r.kind === kind) {
+    const d = "M" + r.points.map(p => p.join(" ")).join("L"), ends = { d, "data-a": r.a, "data-b": r.b, "data-kind": kind };
+    if (!r.street && kind !== "boat") draw("path", { class: `link casing ${kind}-casing`, ...ends }, lines);
+    draw("path", { class: `link ${kind}`, ...ends }, lines);
+  }
+}
+
+/* The plain map the game had first. The stations are in the same places. */
+function drawClassic(map, lines) {
+  for (const [x, y, w, h, turn] of [[330, 420, 210, 130, -8], [1120, 300, 170, 120, 12], [640, 960, 190, 100, -5], [1290, 900, 150, 150, 6], [700, 130, 200, 90, 4]])
+    draw("rect", { class: "park", x, y, width: w, height: h, rx: 34, transform: `rotate(${turn} ${x + w / 2} ${y + h / 2})` }, map);
+  draw("path", { class: "water", d: "M-420 1180C100 1170 300 1100 440 1077S840 1000 926 875 850 690 917 601 1190 570 1328 628 1560 690 2020 610" }, map);
+  map.append(lines);
+  for (const r of board.routes) if (r.kind === "taxi") draw("path", { class: "link street", d: curve(r.a, r.b, "taxi") }, lines);
+  for (const kind of ["taxi", "underground", "bus", "boat"]) for (const r of board.routes) if (r.kind === kind)
+    draw("path", { class: `link ${kind}`, d: curve(r.a, r.b, kind), "data-a": r.a, "data-b": r.b, "data-kind": kind }, lines);
+}
+
 function drawMap() {
-  const map = $("map");
-  const [x0, y0, width, height] = board.view, whole = { x: x0, y: y0, width, height };
-  map.setAttribute("viewBox", board.view.join(" "));
+  const map = $("map"), classic = $("map-style").value === "classic";
+  document.body.dataset.map = $("map-style").value;
+  map.replaceChildren();
+  map.setAttribute("viewBox", classic ? "38 55 1498 1117" : board.view.join(" "));
   const defs = draw("defs", {}, map);
   const glow = draw("radialGradient", { id: "glow" }, defs);
   draw("stop", { offset: ".45", "stop-color": "#000" }, glow);
@@ -64,16 +113,11 @@ function drawMap() {
   draw("rect", { x: -400, y: -400, width: 2400, height: 2000, fill: "#fff" }, mask);
   draw("g", { id: "clear-spots" }, mask);
 
-  draw("image", { href: "map.webp", ...whole }, map);
   const lines = draw("g", { id: "lines" }, map);
-  for (const kind of ["taxi", "boat", "bus", "underground"]) for (const r of board.routes) if (r.kind === kind) {
-    const d = "M" + r.points.map(p => p.join(" ")).join("L"), ends = { d, "data-a": r.a, "data-b": r.b, "data-kind": kind };
-    if (!r.street && kind !== "boat") draw("path", { class: `link casing ${kind}-casing`, ...ends }, lines);
-    draw("path", { class: `link ${kind}`, ...ends }, lines);
-  }
+  (classic ? drawClassic : drawChennai)(map, lines);
 
   draw("rect", { id: "fog-layer", x: -400, y: -400, width: 2400, height: 2000, mask: "url(#clearings)" }, map);
-  for (const [words, x, y, w, h] of board.names) {
+  if (!classic) for (const [words, x, y, w, h] of board.names) {
     const g = draw("g", { class: "place" }, map);
     draw("rect", { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: 9 }, g);
     words.forEach((word, i) => draw("text", { x, y: y + 5 + (i - (words.length - 1) / 2) * 18 }, g, word));
@@ -86,8 +130,10 @@ function drawMap() {
     const serves = kind => board.routes.some(r => r.kind === kind && (r.a === s || r.b === s));
     const bus = serves("bus"), metro = serves("underground");
     draw("rect", { x: -20, y: -16, width: 40, height: 32, rx: 8 }, g);
-    if (bus) draw("rect", { class: "bus-bar", x: -13, y: 7.6, width: 26, height: 4.8, rx: 1.5 }, g);
-    draw("text", { y: bus ? 4 : 6, class: metro ? "metro" : "" }, g, s);
+    // Classic marks the metro with a second bar. Chennai prints its number in red.
+    if (bus) draw("rect", { class: "bus-bar", x: -13, y: 7.6, width: classic && metro ? 12 : 26, height: 4.8, rx: 1.5 }, g);
+    if (classic && metro) draw("rect", { class: "metro-bar", x: 1, y: 7.6, width: 12, height: 4.8, rx: 1.5 }, g);
+    draw("text", { y: bus ? 4 : 6, class: metro && !classic ? "metro" : "" }, g, s);
     g.addEventListener("pointerenter", () => focusStation(s));
     g.addEventListener("pointerleave", () => focusStation(null));
     g.addEventListener("click", () => chooseStation(s));
@@ -651,9 +697,20 @@ function saveGame() {
 
 // --- start ---------------------------------------------------------------
 
+function setUpMapChoice() {
+  const saved = localStorage.getItem("map-style");
+  if (saved === "classic" || saved === "chennai") $("map-style").value = saved;
+  $("map-style").onchange = () => {
+    localStorage.setItem("map-style", $("map-style").value);
+    drawMap();
+    if (frame) { showMap(frame); showChoices(frame); }
+  };
+}
+
 async function main() {
   board = await ask("api/board");
   spots = Object.fromEntries(board.stations.map(([s, x, y]) => [s, [x, y]]));
+  setUpMapChoice();
   drawMap();
   buildForm();
   showRounds(null);

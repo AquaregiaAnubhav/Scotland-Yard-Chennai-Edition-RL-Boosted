@@ -122,6 +122,11 @@ Every ticket an officer spends goes to Mr. X, so he rarely runs short. The polic
 | Red station number | The metro stops here |
 | Blue bar under the number | Buses stop here |
 
+The plain **Classic** map (see [Watch](#watch)) shows bus lines dashed in teal and metro in plum, with
+a bar of each colour under the number.
+
+![The same game on the Classic map](docs/classic.png)
+
 A line that passes a station without its colour does not stop there. Point at a station to
 light up only its own lines. Landmarks are placed to suit the game, not real geography.
 
@@ -156,6 +161,7 @@ Choose a strategy for each officer and for Mr. X, then press **Start new game**.
 | Wait between moves | Sets the speed, from 0 to 10 seconds |
 | Pause, Step, Back | Or use the space bar and the arrow keys |
 | Show Mr. X | Untick it to see only what the police know |
+| Map | Switches between the painted **Chennai** map and the plain **Classic** one, even mid-game. The page remembers your choice |
 | Fog | Darkens everywhere Mr. X cannot be. The glowing stations are where he might be |
 | Row along the top | The ticket Mr. X used each round, and where he was seen |
 | Coloured numbers beside each player | Tickets left: taxi, bus, metro, then Mr. X's black and double |
