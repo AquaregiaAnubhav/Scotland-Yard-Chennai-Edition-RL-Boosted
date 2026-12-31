@@ -1,4 +1,4 @@
-# Scotland Yard (RL Boosted)
+# Scotland Yard (Chennai - Edition) | RL Boosted
 
 Hunt a hidden fugitive across a 199-station city, or be the fugitive. Play against bots that
 taught themselves the game, or sit back and watch them play each other.
@@ -44,15 +44,15 @@ and type these. Each should print a version number:
 
 **Windows** (tested on Windows 11). Paste these lines one at a time:
 
-    git clone https://github.com/AquaregiaAnubhav/Scotland-yard-RL.git
-    cd Scotland-yard-RL
+    git clone https://github.com/AquaregiaAnubhav/Scotland-Yard-Chennai-Edition-RL-Boosted.git
+    cd Scotland-Yard-Chennai-Edition-RL-Boosted
     python -m venv .venv
     .venv\Scripts\python -m pip install -e ".[train]"
 
 **Mac or Linux** (should work, but has not been tested):
 
-    git clone https://github.com/AquaregiaAnubhav/Scotland-yard-RL.git
-    cd Scotland-yard-RL
+    git clone https://github.com/AquaregiaAnubhav/Scotland-Yard-Chennai-Edition-RL-Boosted.git
+    cd Scotland-Yard-Chennai-Edition-RL-Boosted
     python3 -m venv .venv
     .venv/bin/python -m pip install -e ".[train]"
 
@@ -250,12 +250,12 @@ If memory is short, use `python -m train.rivals --device cpu`. NVIDIA cards have
 | `git` or `python` is not recognised | Install it, then open a **new** terminal. For Python, run the installer again and tick **Add python.exe to PATH** |
 | `python` opens the Microsoft Store | Python is not installed yet. Get it from python.org |
 | `No module named numba` or `torch` | The install step did not finish. Run the `pip install` line again |
-| `No module named viewer` | You are in the wrong folder. Use `cd` to go to `Scotland-yard-RL` |
+| `No module named viewer` | You are in the wrong folder. Use `cd` to go to `Scotland-Yard-Chennai-Edition-RL-Boosted` |
 | `cannot use port 8199` | It is probably already running: open http://127.0.0.1:8199. Or add `--port 8200` |
 | The page says the viewer has stopped | The terminal was closed. Start it again and reload the page |
 | Trained bots or hints do not work | PyTorch is missing. Run the `pip install` line again |
 | It is slow to start | Normal the first time and after an update: the rules are being compiled |
-| Still stuck | [Open an issue](https://github.com/AquaregiaAnubhav/Scotland-yard-RL/issues) with the full error message |
+| Still stuck | [Open an issue](https://github.com/AquaregiaAnubhav/Scotland-Yard-Chennai-Edition-RL-Boosted/issues) with the full error message |
 
 **Update to the latest version:** run `git pull` in the project folder, then the `pip install`
 line again.
