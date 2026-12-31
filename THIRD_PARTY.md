@@ -36,5 +36,7 @@ SOFTWARE.
 zone of an 8 by 6 grid, using station coordinates in
 https://github.com/AlexElvers/scotland-yard-data as a guide, so that stations stay in a
 familiar part of the city. Their exact places were then computed to space them evenly and
-stop taxi lines crossing. No coordinates or artwork were copied. The page's drawing is
-original.
+stop taxi lines crossing. No coordinates or artwork were copied.
+
+`viewer/static/map.webp` was made for this project with Google Gemini, from a street plan drawn
+from `board/layout.txt` and `board/connections.txt`. The lines and markers are drawn by the page.

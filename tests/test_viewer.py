@@ -111,14 +111,16 @@ def status(url, body=None, headers=None):
 
 
 def test_page_and_its_files_are_served(site):
-    for path, kind in (("/", "text/html"), ("/app.js", "text/javascript"), ("/style.css", "text/css")):
+    for path, kind in (("/", "text/html"), ("/app.js", "text/javascript"), ("/style.css", "text/css"),
+                       ("/map.webp", "image/webp")):
         with urllib.request.urlopen(site + path) as reply:
             assert reply.headers["Content-Type"].startswith(kind) and reply.read()
 
 
 def test_board_description(site):
     board = ask(site + "/api/board")
-    assert len(board["stations"]) == 199 and len(board["links"]) == 467
+    assert len(board["stations"]) == 199 and len(board["routes"]) == 467
+    assert len(board["names"]) == 12
     assert board["police"] == ["random", "chaser", "net", "blocker", *SEARCH, "learned"]
     assert board["fugitive"] == ["random", "runner", "ghost", *SEARCH, "learned", "learned-2"]
 

@@ -1,9 +1,9 @@
 # Scotland Yard (Chennai - Edition) | RL Boosted
 
-Hunt a hidden fugitive across a 199-station city, or be the fugitive. Play against bots that
+Hunt a hidden fugitive across a painted Chennai with 199 stations, or be the fugitive. Play against bots that
 taught themselves the game, or sit back and watch them play each other.
 
-![Trained police catch the trained Mr. X in round 16](docs/watch.png)
+![The trained police hunting Mr. X across Chennai](docs/watch.png)
 
 - **Play** as Mr. X, as the whole police team, or as just some of the officers.
 - **Watch** eight kinds of police and eight kinds of Mr. X, at any speed.
@@ -14,8 +14,8 @@ Everything runs on your own computer. The trained players are included, so you d
 train anything.
 
 > **Unofficial fan project.** It follows the rules of the board game Scotland Yard but is not
-> connected to or endorsed by its publisher. The map drawing, pieces and page design are
-> original, and none of the published board's artwork is included.
+> connected to or endorsed by its publisher. The Chennai map, pieces and page design
+> were made for this project, and none of the published board's artwork is included.
 
 **Contents:** [Install](#install) | [Start and stop](#start-and-stop) |
 [How the game works](#how-the-game-works) | [Play](#play) | [Watch](#watch) |
@@ -105,11 +105,25 @@ Five officers share what they know and hunt Mr. X, who moves in secret.
 |---|---|---|
 | Taxi | 4 | 10 |
 | Bus | 3 | 8 |
-| Underground | 3 | 4 |
+| Metro | 3 | 4 |
 | Black: any transport, even boats, without saying which | 5 | none |
 | Double move: two moves in a row, using two rounds | 2 | none |
 
 Every ticket an officer spends goes to Mr. X, so he rarely runs short. The police can.
+
+### Reading the map
+
+| On the map | Meaning |
+|---|---|
+| Yellow line in a street | Taxi |
+| Blue line | Bus. It runs beside the street when a taxi joins the same two stations, and curves otherwise |
+| Thick red curve | Metro |
+| White dots on the river | Boat, for black tickets only |
+| Red station number | The metro stops here |
+| Blue bar under the number | Buses stop here |
+
+A line that passes a station without its colour does not stop there. Point at a station to
+light up only its own lines. Landmarks are placed to suit the game, not real geography.
 
 ## Play
 
@@ -144,7 +158,7 @@ Choose a strategy for each officer and for Mr. X, then press **Start new game**.
 | Show Mr. X | Untick it to see only what the police know |
 | Fog | Darkens everywhere Mr. X cannot be. The glowing stations are where he might be |
 | Row along the top | The ticket Mr. X used each round, and where he was seen |
-| Coloured numbers beside each player | Tickets left: taxi, bus, underground, then Mr. X's black and double |
+| Coloured numbers beside each player | Tickets left: taxi, bus, metro, then Mr. X's black and double |
 | Pointing at a station | Lists where you can go from there |
 | Save this game | Keeps it in this browser, to replay later |
 
@@ -267,7 +281,8 @@ shortcut you made.
 
 | Folder | What is in it |
 |---|---|
-| `board/` | Stations, connections and the map layout |
+| `board/` | Stations, connections and how each line is drawn |
+| `art/` | The script that works out the lines on the map |
 | `engine/` | The rules. `core.py` is compiled with Numba, and `game.py` is a checked, readable wrapper |
 | `bots/` | The hand-written strategies and tree search |
 | `sim/` | Batch games and the tournament |
@@ -296,9 +311,10 @@ way.
 
 ## Licence and credits
 
-The code, trained players and map drawing are under the [MIT licence](LICENSE): you may use,
+The code, trained players and Chennai map are under the [MIT licence](LICENSE): you may use,
 change and share them, as long as you keep the copyright notice. The licence does not cover the
 name "Scotland Yard", which belongs to its owner.
 
-Station connections come from another MIT-licensed project, whose notice must be kept too.
+The Chennai map was painted with Google Gemini for this project, over a street plan generated from
+the game's own data. Station connections come from another MIT-licensed project, whose notice must be kept too.
 Details and other sources are in [THIRD_PARTY.md](THIRD_PARTY.md).

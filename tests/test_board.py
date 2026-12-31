@@ -2,8 +2,8 @@
 import math
 from collections import Counter
 
-from board import (BOAT, BUS, CONNECTIONS, MAP_POSITIONS, START_STATIONS, TAXI, UNDERGROUND,
-                   neighbours)
+from board import (BOAT, BUS, CONNECTIONS, MAP_POSITIONS, ROUTES, START_STATIONS, TAXI,
+                   TRANSPORT_NAMES, UNDERGROUND, neighbours)
 
 
 def test_link_counts_per_transport():
@@ -72,3 +72,21 @@ def test_taxi_lines_never_cross():
             if len({a, b, c, d}) == 4:
                 p, q, r, s = (MAP_POSITIONS[n] for n in (a, b, c, d))
                 assert not (side(p, q, r) * side(p, q, s) < 0 and side(r, s, p) * side(r, s, q) < 0)
+
+
+def test_every_connection_is_drawn_once_between_its_own_stations():
+    drawn = Counter((r["a"], r["b"], r["kind"]) for r in ROUTES)
+    assert drawn == Counter((a, b, TRANSPORT_NAMES[t]) for a, b, t in CONNECTIONS)
+    for r in ROUTES:
+        ends = sorted((r["points"][0], r["points"][-1]))
+        stations = sorted(list(MAP_POSITIONS[s]) for s in (r["a"], r["b"]))
+        assert all(math.dist(p, q) < 8 for p, q in zip(ends, stations)), r
+
+
+def test_metro_lines_are_curves_and_buses_use_a_street_only_beside_a_taxi():
+    taxis = {(r["a"], r["b"]) for r in ROUTES if r["kind"] == "taxi"}
+    for r in ROUTES:
+        if r["kind"] == "underground":
+            assert not r["street"] and len(r["points"]) > 10
+        if r["kind"] == "bus":
+            assert r["street"] == ((r["a"], r["b"]) in taxis)

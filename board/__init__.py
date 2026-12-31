@@ -1,4 +1,5 @@
 """The station network: which stations connect, and by which transport."""
+import json
 from pathlib import Path
 
 import numpy as np
@@ -30,8 +31,16 @@ def _load_positions():
     return {station: (x, y) for station, x, y in rows}
 
 
-MAP_WIDTH, MAP_HEIGHT = 1600, 1200
+MAP_VIEW = (0, 25, 1770, 1180)  # left, top, width and height of the painted map
 MAP_POSITIONS = _load_positions()
+
+
+# How each connection is drawn, and the place names. Made by art/routes.py, which itself needs
+# the stations above, so the file may be missing while it is being rebuilt.
+_FILE = Path(__file__).with_name("routes.json")
+_DRAWING = (json.loads(_FILE.read_text(encoding="utf-8")) if _FILE.exists()
+            else {"routes": [], "names": []})
+ROUTES, PLACE_NAMES = _DRAWING["routes"], _DRAWING["names"]
 
 
 def _build_tables():

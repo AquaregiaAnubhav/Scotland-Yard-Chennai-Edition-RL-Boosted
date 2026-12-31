@@ -15,7 +15,7 @@ dev = ["pytest==9.2.0", "pytest-xdist==3.9.0"]
 packages = ["board", "engine", "bots", "sim", "viewer", "train"]
 
 [tool.setuptools.package-data]
-board = ["connections.txt", "layout.txt"]
+board = ["connections.txt", "layout.txt", "routes.json"]
 viewer = ["static/*"]
 
 [tool.pytest.ini_options]

@@ -1,6 +1,6 @@
 :root {
   --ink: #172a3a; --quiet: #506575; --city: #d9e2e6; --panel: #eef3f5; --line: #b7c5cd;
-  --lamp: #ffd46b; --taxi: #c58a12; --bus: #13766f; --underground: #a02c5d; --boat: #2d55a5;
+  --lamp: #ffd46b; --taxi: #c58a12; --bus: #1467c8; --underground: #d3121f; --boat: #fff;
   --black: #172a3a;
   font: 15px/1.4 Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif;
   color: var(--ink); background: var(--panel);
@@ -42,19 +42,21 @@ li.underground { background: var(--underground) !important; } li.black { backgro
 #map-frame { position: relative; min-height: 0; background: var(--city); overflow: hidden; }
 #map { width: 100%; height: 100%; display: block; }
 .link { fill: none; stroke-linecap: round; }
-.link.street { stroke: #f6f9fa; stroke-width: 11; }
-.link.taxi { stroke: var(--taxi); stroke-width: 2.6; }
-.link.bus { stroke: var(--bus); stroke-width: 3.6; stroke-dasharray: 13 6; }
-.link.underground { stroke: var(--underground); stroke-width: 6.5; }
-.link.boat { stroke: var(--boat); stroke-width: 5; stroke-dasharray: 1 11; }
-#lines.focus .link:not(.street) { opacity: .13; }
+.link.taxi { stroke: #e3a008; stroke-width: 2.6; }
+.link.bus { stroke: var(--bus); stroke-width: 3; }
+.link.underground { stroke: var(--underground); stroke-width: 4.4; }
+.link.boat { stroke: #fff; stroke-width: 4.5; stroke-dasharray: 1 10; }
+.link.casing { stroke: #fffaf0; stroke-width: 6.6; opacity: .95; }
+.link.underground-casing { stroke-width: 8; }
+#lines.focus .link { opacity: .1; }
 #lines.focus .link.near { opacity: 1; }
-.water { fill: none; stroke: #a9c3d2; stroke-width: 78; stroke-linecap: round; }
-.park { fill: #c3d6c6; }
+.place rect { fill: #fffaf0; stroke: #8a765a; stroke-width: 1.2; }
+.place text { font-size: 15.5px; font-weight: 600; text-anchor: middle; fill: #3b2c1c; }
 .station rect { fill: #fff; stroke: var(--ink); stroke-width: 1.8; }
-.station text { font-size: 17px; font-weight: 600; text-anchor: middle; fill: var(--ink); }
-.station.near rect { stroke-width: 4; }
-.band-bus { fill: var(--bus); } .band-underground { fill: var(--underground); }
+.station text { font-size: 17.5px; font-weight: 700; text-anchor: middle; fill: var(--ink); }
+.station.near rect:first-child { stroke-width: 4; }
+.station .bus-bar { fill: var(--bus); stroke: none; }
+.station .metro { fill: var(--underground); }
 #fog-layer { fill: #1d3345; opacity: .4; pointer-events: none; transition: opacity .3s; }
 #fog-layer.off { opacity: 0; }
 .lamp { fill: none; stroke: #e59a00; stroke-width: 5; pointer-events: none; }
@@ -66,13 +68,13 @@ li.underground { background: var(--underground) !important; } li.black { backgro
 .trail { fill: none; stroke: var(--ink); stroke-width: 5; stroke-dasharray: 3 9; stroke-linecap: round;
   pointer-events: none; opacity: .75; }
 .last-seen { fill: none; stroke: var(--ink); stroke-width: 4; stroke-dasharray: 7 5; pointer-events: none; }
-#legend { position: absolute; left: 12px; bottom: 10px; display: flex; gap: 16px; padding: 5px 11px;
+#legend { position: absolute; right: 12px; bottom: 10px; display: grid; gap: 3px; padding: 7px 11px;
   background: var(--panel); border-radius: 4px; font-size: 14px; }
 #legend span::before { content: ""; display: inline-block; width: 24px; margin-right: 6px;
   vertical-align: middle; border-top: 3px solid var(--taxi); }
-#legend .bus::before { border-top: 4px dashed var(--bus); }
+#legend .bus::before { border-top: 4px solid var(--bus); }
 #legend .underground::before { border-top: 6px solid var(--underground); }
-#legend .boat::before { border-top: 5px dotted var(--boat); }
+#legend .boat::before { border-top: 5px dotted #6f8da0; }
 #station-info { position: absolute; right: 12px; top: 12px; width: 230px; padding: 10px 13px;
   background: var(--panel); border-radius: 4px; pointer-events: none; }
 

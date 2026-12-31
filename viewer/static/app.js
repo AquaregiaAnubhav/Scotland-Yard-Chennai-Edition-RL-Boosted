@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const SVG = "http://www.w3.org/2000/svg";
 const TICKETS = ["taxi", "bus", "underground", "black"];
-const TICKET_NAMES = ["Taxi", "Bus", "Underground", "Black", "Double move"];
+const TICKET_NAMES = ["Taxi", "Bus", "Metro", "Black", "Double move"];
 const OFFICER_COLOURS = ["#2467c9", "#c8431f", "#3b7d23", "#7a45b8", "#0e7c93"];
 const BOT_NAMES = { random: "Random", chaser: "Chaser", net: "Net", blocker: "Blocker",
                     runner: "Runner", ghost: "Ghost", "search-light": "Search, light",
@@ -45,43 +45,17 @@ async function ask(path, body) {
   return value;
 }
 
+const spoken = ticket => TICKET_NAMES[ticket].toLowerCase();
 const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
 const percent = x => `${(100 * x).toFixed(1)}%`;
 const playerName = p => p === 0 ? "Mr. X" : `Officer ${p}`;
 
 // --- map -----------------------------------------------------------------
 
-/* Bend a line just enough to stay clear of stations it does not serve. */
-function curve(a, b, kind) {
-  const [ax, ay] = spots[a], [bx, by] = spots[b];
-  if (kind === "taxi") return `M${ax} ${ay}L${bx} ${by}`;
-  const dx = bx - ax, dy = by - ay;
-  const side = kind === "underground" ? -1 : 1;
-  let best = null;
-  for (let i = 0; i <= 12; i++) for (const sign of i ? [side, -side] : [side]) {
-    const bend = sign * (0.04 + i * 0.04);
-    const cx = (ax + bx) / 2 - dy * bend * 2, cy = (ay + by) / 2 + dx * bend * 2;
-    let crowding = 0;
-    for (let k = 1; k < 24; k++) {
-      const t = k / 24, u = 1 - t;
-      const x = u * u * ax + 2 * u * t * cx + t * t * bx, y = u * u * ay + 2 * u * t * cy + t * t * by;
-      if (x < 15 || y < 15 || x > board.width - 15 || y > board.height - 15) crowding += 60;
-      for (const s in spots) if (s != a && s != b) {
-        const gap = Math.hypot(x - spots[s][0], y - spots[s][1]);
-        if (gap < 30) crowding += 30 - gap;
-      }
-    }
-    const cost = crowding + 260 * Math.abs(bend);
-    if (!best || cost < best.cost) best = { cost, d: `M${ax} ${ay}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${bx} ${by}` };
-  }
-  return best.d;
-}
-
 function drawMap() {
   const map = $("map");
-  const xs = board.stations.map(s => s[1]), ys = board.stations.map(s => s[2]);
-  const left = Math.min(...xs) - 60, top = Math.min(...ys) - 50;
-  map.setAttribute("viewBox", `${left} ${top} ${Math.max(...xs) - left + 60} ${Math.max(...ys) - top + 95}`);
+  const [x0, y0, width, height] = board.view, whole = { x: x0, y: y0, width, height };
+  map.setAttribute("viewBox", board.view.join(" "));
   const defs = draw("defs", {}, map);
   const glow = draw("radialGradient", { id: "glow" }, defs);
   draw("stop", { offset: ".45", "stop-color": "#000" }, glow);
@@ -90,29 +64,30 @@ function drawMap() {
   draw("rect", { x: -400, y: -400, width: 2400, height: 2000, fill: "#fff" }, mask);
   draw("g", { id: "clear-spots" }, mask);
 
-  const land = draw("g", {}, map);
-  for (const [x, y, w, h, turn] of [[330, 420, 210, 130, -8], [1120, 300, 170, 120, 12], [640, 960, 190, 100, -5], [1290, 900, 150, 150, 6], [700, 130, 200, 90, 4]])
-    draw("rect", { class: "park", x, y, width: w, height: h, rx: 34, transform: `rotate(${turn} ${x + w / 2} ${y + h / 2})` }, land);
-  draw("path", { class: "water", d: "M-420 1180C100 1170 300 1100 440 1077S840 1000 926 875 850 690 917 601 1190 570 1328 628 1560 690 2020 610" }, land);
-
+  draw("image", { href: "map.webp", ...whole }, map);
   const lines = draw("g", { id: "lines" }, map);
-  const order = ["taxi", "underground", "bus", "boat"];
-  for (const [a, b, kind] of board.links) if (kind === "taxi") draw("path", { class: "link street", d: curve(a, b, "taxi") }, lines);
-  for (const kind of order) for (const [a, b, k] of board.links)
-    if (k === kind) draw("path", { class: `link ${kind}`, d: curve(a, b, kind), "data-a": a, "data-b": b }, lines);
+  for (const kind of ["taxi", "boat", "bus", "underground"]) for (const r of board.routes) if (r.kind === kind) {
+    const d = "M" + r.points.map(p => p.join(" ")).join("L"), ends = { d, "data-a": r.a, "data-b": r.b, "data-kind": kind };
+    if (!r.street && kind !== "boat") draw("path", { class: `link casing ${kind}-casing`, ...ends }, lines);
+    draw("path", { class: `link ${kind}`, ...ends }, lines);
+  }
 
   draw("rect", { id: "fog-layer", x: -400, y: -400, width: 2400, height: 2000, mask: "url(#clearings)" }, map);
+  for (const [words, x, y, w, h] of board.names) {
+    const g = draw("g", { class: "place" }, map);
+    draw("rect", { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: 9 }, g);
+    words.forEach((word, i) => draw("text", { x, y: y + 5 + (i - (words.length - 1) / 2) * 18 }, g, word));
+  }
   draw("path", { class: "trail", id: "trail" }, map);
   const stations = draw("g", {}, map);
   draw("g", { id: "lamps" }, map);
   for (const [s, x, y] of board.stations) {
     const g = draw("g", { class: "station", id: `s${s}`, transform: `translate(${x} ${y})` }, stations);
-    const serves = kind => board.links.some(([a, b, k]) => k === kind && (a === s || b === s));
-    draw("rect", { x: -21, y: -16, width: 42, height: 32, rx: 7 }, g);
-    const bands = ["bus", "underground"].filter(serves);
-    bands.forEach((kind, i) => draw("rect", { class: `band-${kind}`, style: "stroke:none",
-      x: bands.length === 1 ? -14 : -14 + i * 15, y: 8, width: bands.length === 1 ? 28 : 13, height: 5 }, g));
-    draw("text", { y: bands.length ? 4 : 6 }, g, s);
+    const serves = kind => board.routes.some(r => r.kind === kind && (r.a === s || r.b === s));
+    const bus = serves("bus"), metro = serves("underground");
+    draw("rect", { x: -20, y: -16, width: 40, height: 32, rx: 8 }, g);
+    if (bus) draw("rect", { class: "bus-bar", x: -13, y: 7.6, width: 26, height: 4.8, rx: 1.5 }, g);
+    draw("text", { y: bus ? 4 : 6, class: metro ? "metro" : "" }, g, s);
     g.addEventListener("pointerenter", () => focusStation(s));
     g.addEventListener("pointerleave", () => focusStation(null));
     g.addEventListener("click", () => chooseStation(s));
@@ -142,15 +117,16 @@ function focusStation(s) {
   for (const line of document.querySelectorAll("#lines [data-a]")) {
     const a = +line.dataset.a, b = +line.dataset.b;
     if (a !== s && b !== s) continue;
-    const other = a === s ? b : a, kind = line.classList[1];
+    const other = a === s ? b : a, kind = line.dataset.kind;
     line.classList.add("near");
+    if (line.classList.contains("casing")) continue;
     $(`s${other}`).classList.add("near");
     (next[kind] ??= []).push(other);
   }
   const info = $("station-info");
   info.replaceChildren(make("b", "", `Station ${s}`));
   for (const kind of ["taxi", "bus", "underground", "boat"]) if (next[kind])
-    make("div", "", `${kind[0].toUpperCase() + kind.slice(1)} to ${next[kind].sort((a, b) => a - b).join(", ")}`, info);
+    make("div", "", `${{ taxi: "Taxi", bus: "Bus", underground: "Metro", boat: "Boat" }[kind]} to ${next[kind].sort((a, b) => a - b).join(", ")}`, info);
 }
 
 // --- learning from the trained Mr. X --------------------------------------
@@ -364,7 +340,7 @@ function describe(f) {
   const places = `Mr. X could be at ${plural(f.possible.length, "place")}.`;
   if (!m) return ["Everyone is in position", places];
   if (m.pass) return [`${playerName(m.player)} cannot move`, places];
-  const ticket = TICKETS[m.ticket];
+  const ticket = spoken(m.ticket);
   if (m.player === 0) {
     const seen = f.log[f.round - 1].seen;
     const route = m.to ? `Mr. X: ${m.from} to ${m.to}` : seen ? `Mr. X surfaces at ${seen}` : "Mr. X moves unseen";
@@ -381,8 +357,8 @@ function showRounds(f) {
     if (entry) {
       li.classList.add("used", TICKETS[entry.ticket]);
       li.classList.toggle("double", entry.double);
-      make("b", "", entry.seen ? `at ${entry.seen}` : ["Taxi", "Bus", "Und", "Black"][entry.ticket], li);
-      li.title = `Round ${r}: ${TICKETS[entry.ticket]} ticket${entry.double ? ", first half of a double move" : ""}`
+      make("b", "", entry.seen ? `at ${entry.seen}` : TICKET_NAMES[entry.ticket], li);
+      li.title = `Round ${r}: ${spoken(entry.ticket)} ticket${entry.double ? ", first half of a double move" : ""}`
         + (entry.seen ? `, seen at station ${entry.seen}` : "");
     } else if (board.revealRounds.includes(r)) {
       make("b", "", "Seen", li);

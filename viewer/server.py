@@ -10,7 +10,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import numpy as np
 
-from board import CONNECTIONS, MAP_HEIGHT, MAP_POSITIONS, MAP_WIDTH, TRANSPORT_NAMES
+from board import MAP_POSITIONS, MAP_VIEW, PLACE_NAMES, ROUTES
 from bots import bot_number
 from engine import FUGITIVE_WINS, POLICE_WIN, REVEAL_ROUNDS
 from engine.jit import ROOT
@@ -19,7 +19,7 @@ from viewer.match import FUGITIVE_BOTS, POLICE_BOTS, Match, NotYourMove
 
 _STATIC = Path(__file__).with_name("static")
 _FILES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
-          "/style.css": ("style.css", "text/css")}
+          "/style.css": ("style.css", "text/css"), "/map.webp": ("map.webp", "image/webp")}
 _FRAME = re.compile(r"/api/games/(\d+)/frames/(\d+)")
 _HINT = re.compile(r"/api/games/(\d+)/hints/(\d+)")
 _MOVES = re.compile(r"/api/games/(\d+)/moves")
@@ -35,9 +35,8 @@ KEPT_GAMES = 50
 KEPT_JOBS = 50
 
 BOARD = {
-    "width": MAP_WIDTH, "height": MAP_HEIGHT,
+    "view": MAP_VIEW, "names": PLACE_NAMES, "routes": ROUTES,
     "stations": [[s, x, y] for s, (x, y) in MAP_POSITIONS.items()],
-    "links": [[a, b, TRANSPORT_NAMES[t]] for a, b, t in CONNECTIONS],
     "police": list(POLICE_BOTS), "fugitive": list(FUGITIVE_BOTS),
     "revealRounds": list(REVEAL_ROUNDS),
 }
