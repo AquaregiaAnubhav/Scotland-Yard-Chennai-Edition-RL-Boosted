@@ -1,86 +1,86 @@
 {
  "games": 4600,
- "escaped": 0.7698,
+ "escaped": 0.6113,
  "blackByRound": [
-  0.0483,
-  0.0374,
-  0.1622,
-  0.6505,
-  0.3995,
-  0.283,
-  0.2286,
-  0.0959,
-  0.4848,
-  0.3198,
-  0.291,
-  0.1869,
-  0.0917,
-  0.3356,
-  0.2308,
-  0.1618,
-  0.1355,
-  0.0508,
-  0.1881,
-  0.108,
-  0.078,
-  0.0441,
-  0.0296,
-  0.0156
+  0.0526,
+  0.0293,
+  0.1961,
+  0.7193,
+  0.3636,
+  0.192,
+  0.2121,
+  0.1855,
+  0.4482,
+  0.2763,
+  0.2261,
+  0.1649,
+  0.0783,
+  0.3141,
+  0.1979,
+  0.136,
+  0.1172,
+  0.0951,
+  0.22,
+  0.1238,
+  0.0658,
+  0.0458,
+  0.0288,
+  0.0127
  ],
- "blackAfterReveal": 0.4242,
- "blackOtherwise": 0.1779,
- "blackOnReveal": 0.0879,
- "doubleWhenClose": 0.104,
- "doubleWhenNear": 0.0748,
- "doubleWhenFar": 0.0187,
+ "blackAfterReveal": 0.4462,
+ "blackOtherwise": 0.1569,
+ "blackOnReveal": 0.1253,
+ "doubleWhenClose": 0.1031,
+ "doubleWhenNear": 0.0938,
+ "doubleWhenFar": 0.0117,
  "stations": [
   {
    "station": 157,
-   "visits": 4072
+   "visits": 4487
   },
   {
    "station": 115,
-   "visits": 3486
-  },
-  {
-   "station": 108,
-   "visits": 2948
+   "visits": 3823
   },
   {
    "station": 194,
-   "visits": 2582
+   "visits": 2964
   },
   {
-   "station": 105,
-   "visits": 2557
+   "station": 108,
+   "visits": 2262
   },
   {
-   "station": 46,
-   "visits": 2513
-  },
-  {
-   "station": 165,
-   "visits": 2238
+   "station": 124,
+   "visits": 2074
   },
   {
    "station": 192,
-   "visits": 2196
+   "visits": 1973
   },
   {
-   "station": 123,
-   "visits": 2137
+   "station": 46,
+   "visits": 1948
   },
   {
-   "station": 116,
-   "visits": 2129
+   "station": 77,
+   "visits": 1865
   },
   {
    "station": 86,
-   "visits": 2128
+   "visits": 1819
   },
   {
-   "station": 13,
-   "visits": 1975
+   "station": 142,
+   "visits": 1773
+  },
+  {
+   "station": 105,
+   "visits": 1765
+  },
+  {
+   "station": 116,
+   "visits": 1753
   }
  ]
 }

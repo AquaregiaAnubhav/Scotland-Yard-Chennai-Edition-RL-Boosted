@@ -1,6 +1,6 @@
 [
  {
-  "seed": 900000401,
+  "seed": 900001986,
   "police": [
    "learned",
    "learned",
@@ -9,10 +9,10 @@
    "learned"
   ],
   "fugitive": "learned-2",
-  "round": 11
+  "round": 17
  },
  {
-  "seed": 900002943,
+  "seed": 900000826,
   "police": [
    "learned",
    "learned",
@@ -21,10 +21,10 @@
    "learned"
   ],
   "fugitive": "learned-2",
-  "round": 22
+  "round": 10
  },
  {
-  "seed": 900002201,
+  "seed": 900001697,
   "police": [
    "learned",
    "learned",
@@ -33,10 +33,10 @@
    "learned"
   ],
   "fugitive": "learned-2",
-  "round": 11
+  "round": 19
  },
  {
-  "seed": 900000002,
+  "seed": 900000285,
   "police": [
    "search-heavy",
    "search-heavy",
@@ -45,10 +45,10 @@
    "search-heavy"
   ],
   "fugitive": "learned-2",
-  "round": 8
+  "round": 6
  },
  {
-  "seed": 900000255,
+  "seed": 900000272,
   "police": [
    "search-heavy",
    "search-heavy",
@@ -57,6 +57,6 @@
    "search-heavy"
   ],
   "fugitive": "learned-2",
-  "round": 11
+  "round": 7
  }
 ]
