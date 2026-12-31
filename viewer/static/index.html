@@ -32,6 +32,17 @@
 </main>
 <aside>
   <section id="now" aria-live="polite"><h1 id="headline">Ready</h1><p id="detail"></p></section>
+  <section id="your-move" hidden>
+    <h2 id="your-title"></h2>
+    <p id="your-help"></p>
+    <div id="your-options"></div>
+    <div class="row"><button id="hint">Show a hint</button><button id="undo">Take back my last move</button></div>
+    <ol id="hint-options" class="options"></ol>
+  </section>
+  <section id="coach" hidden>
+    <h2 id="coach-title"></h2>
+    <ol id="coach-options" class="options"></ol>
+  </section>
   <section id="players"></section>
   <section id="why">
     <h2 id="why-title">Why this move?</h2>
@@ -39,7 +50,7 @@
     <div id="why-body">
       <p id="why-chance"></p>
       <svg id="chances" viewBox="0 0 290 84" role="img" aria-label="Chance of escaping, round by round"></svg>
-      <ol id="options"></ol>
+      <ol id="options" class="options"></ol>
     </div>
     <button id="open-habits">See his habits</button>
   </section>
@@ -49,6 +60,7 @@
     <div id="officers"></div>
     <label>Mr. X <select id="fugitive"></select></label>
     <button class="primary" id="start">Start new game</button>
+    <div class="row"><button type="button" id="play-x">Play as Mr. X</button><button type="button" id="play-police">Play as the police</button></div>
   </form>
   <section id="many">
     <h2>Play many games</h2>

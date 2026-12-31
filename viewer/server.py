@@ -15,12 +15,14 @@ from bots import bot_number
 from engine import FUGITIVE_WINS, POLICE_WIN, REVEAL_ROUNDS
 from engine.jit import ROOT
 from sim import Cancelled, line_up, margin, simulate, tournament
-from viewer.match import FUGITIVE_BOTS, POLICE_BOTS, Match
+from viewer.match import FUGITIVE_BOTS, POLICE_BOTS, Match, NotYourMove
 
 _STATIC = Path(__file__).with_name("static")
 _FILES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
           "/style.css": ("style.css", "text/css")}
 _FRAME = re.compile(r"/api/games/(\d+)/frames/(\d+)")
+_HINT = re.compile(r"/api/games/(\d+)/hints/(\d+)")
+_MOVES = re.compile(r"/api/games/(\d+)/moves")
 _JOB = re.compile(r"/api/jobs/(\d+)")
 _CANCEL = re.compile(r"/api/jobs/(\d+)/cancel")
 # Written by python -m train.study
@@ -70,7 +72,8 @@ class _Games:
                 self._games.popitem(last=False)
             return number
 
-    def frame(self, number, index, show):
+    def use(self, number, work):
+        """Run `work` on one game, with nobody else using it."""
         with self._lock:
             found = self._games.get(number)
         if not found:
@@ -78,9 +81,11 @@ class _Games:
         match, lock = found
         try:
             with lock:
-                return match.frame(index, show)
+                return work(match)
         except IndexError:
             raise Refused(404, "That move has not been played.") from None
+        except NotYourMove as problem:
+            raise Refused(409, str(problem)) from None
 
 
 def _simulation_report(result):
@@ -202,7 +207,11 @@ class _Handler(BaseHTTPRequestHandler):
         if wanted:
             show = parse_qs(url.query).get("show") == ["1"]
             number, index = map(int, wanted.groups())
-            return self._json(self.server.games.frame(number, index, show))
+            return self._json(self.server.games.use(number, lambda m: m.frame(index, show)))
+        hint = _HINT.fullmatch(url.path)
+        if hint:
+            number, index = map(int, hint.groups())
+            return self._json(self.server.games.use(number, lambda m: m.hint(index)))
         raise Refused(404, "There is nothing at this address.")
 
     def _post(self):
@@ -211,7 +220,13 @@ class _Handler(BaseHTTPRequestHandler):
         cancelled = _CANCEL.fullmatch(path)
         if cancelled:
             return self._json(self.server.jobs.cancel(int(cancelled[1])))
+        moves = _MOVES.fullmatch(path)
         try:
+            if moves:
+                index = _whole_number(body, "index", 0, 1000)
+                action = _whole_number(body, "action", 0, 2000)
+                self.server.games.use(int(moves[1]), lambda m: m.move(index, action))
+                return self._json({"index": index + 1})
             police, fugitive = body["police"], body["fugitive"]
             seed = _whole_number(body, "seed", 0, MAX_SEED, secrets.randbelow(10**9))
             if path == "/api/games":

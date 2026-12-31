@@ -74,6 +74,13 @@ of 20,000 games and `learned-2`, who trained against them, in 54%. With little f
     game = play(game, legal_actions(game)[0])
     print(game.log, len(game.possible))
 
+### Play
+
+Press "Play as Mr. X" or "Play as the police", or choose "You" for any officers in the
+line-up and let bots play the rest. Your choices are ringed on the map. "Show a hint" gives
+the trained player's three favourite moves, and you can take moves back. When you play
+police, the server keeps Mr. X's station secret until the game ends.
+
 ### Learn from the trained Mr. X
 
 "Why this move?" shows his chance of escaping, how it ran through the game, and his three

@@ -7,6 +7,8 @@ const OFFICER_COLOURS = ["#2467c9", "#c8431f", "#3b7d23", "#7a45b8", "#0e7c93"];
 const BOT_NAMES = { random: "Random", chaser: "Chaser", net: "Net", blocker: "Blocker",
                     runner: "Runner", ghost: "Ghost", "search-light": "Search, light",
                     "search-medium": "Search, medium", "search-heavy": "Search, heavy", learned: "Trained", "learned-2": "Trained, newest" };
+const YOU = "you";
+BOT_NAMES[YOU] = "You";
 const SAVED = "saved-games";
 
 let board, spots, game = null, frame = null, playing = false, movedAt = 0;
@@ -113,6 +115,7 @@ function drawMap() {
     draw("text", { y: bands.length ? 4 : 6 }, g, s);
     g.addEventListener("pointerenter", () => focusStation(s));
     g.addEventListener("pointerleave", () => focusStation(null));
+    g.addEventListener("click", () => chooseStation(s));
   }
   draw("rect", { class: "last-seen", id: "last-seen", x: -29, y: -24, width: 58, height: 48, rx: 12, visibility: "hidden" }, map);
   const pieces = draw("g", { id: "pieces" }, map);
@@ -156,6 +159,7 @@ const ticketName = t => TICKET_NAMES[t];
 const moveName = o => `${ticketName(o.ticket)} to ${o.station}${o.double ? ", then move again" : ""}`;
 
 function showWhy(f) {
+  $("why").hidden = f.secret;   // it would give Mr. X away while you hunt him
   const why = f.why;
   $("why-body").hidden = !why;
   $("why-empty").hidden = !!why;
@@ -170,14 +174,21 @@ function showWhy(f) {
   $("why-chance").replaceChildren(make("b", "", percent0(why.chance)),
     ` chance of escaping ${own ? "" : "if he took over "}in round ${why.round}`);
   drawChances(why.chances, why.round);
-  $("options").replaceChildren(...why.options.map(o => {
+  showOptions($("options"), why.options, 0);
+}
+
+/* The trained player's favourite moves, with the facts a player can check on the map. */
+function showOptions(list, options, player) {
+  list.replaceChildren(...options.map(o => {
     const li = make("li"), move = make("div", "move", undefined, li);
     make("span", `swatch t${o.ticket}`, undefined, move);
     make("b", "", moveName(o), move);
     if (o.played) make("span", "played", "Played", move);
     make("span", "", percent0(o.share), move).title = "How strongly he prefers this move";
     make("div", "share", undefined, li).style.width = percent(o.share);
-    make("div", "facts", `Nearest officer ${plural(o.nearest, "move")} away. Police must consider ${plural(o.places, "place")}. ${plural(o.waysOn, "way")} on.`, li);
+    make("div", "facts", player
+      ? `Chance he is there: ${percent0(o.there)}. There or one move away: ${percent0(o.reach)}.`
+      : `Nearest officer ${plural(o.nearest, "move")} away. Police must consider ${plural(o.places, "place")}. ${plural(o.waysOn, "way")} on.`, li);
     li.onpointerenter = () => $(`s${o.station}`).classList.add("near");
     li.onpointerleave = () => $(`s${o.station}`).classList.remove("near");
     return li;
@@ -185,6 +196,90 @@ function showWhy(f) {
 }
 
 const percent0 = x => x > 0.99 ? "over 99%" : x < 0.01 ? "under 1%" : `${Math.round(100 * x)}%`;
+
+// --- your moves ----------------------------------------------------------
+
+let chosen = null;
+const optionName = c => c.station === null ? "Pass" : `${ticketName(c.ticket)}${c.double ? ", then move again" : ""}`;
+
+function showYourMove(f) {
+  chosen = null;
+  $("hint-options").replaceChildren();
+  $("your-move").hidden = !f.yourTurn;
+  $("undo").hidden = !lastOwnMove(f);
+  $("coach").hidden = !f.coach?.options.length || f.coach.player === 0;  // Mr. X has his own panel
+  if (f.coach) {
+    const played = f.coach.options.findIndex(o => o.played);
+    $("coach-title").textContent = played === 0 ? "The trained player agrees with your last move"
+      : `What the trained ${f.coach.player ? "officer" : "Mr. X"} preferred last time`;
+    showOptions($("coach-options"), f.coach.options, f.coach.player);
+  }
+  showChoices(f);
+}
+
+function showChoices(f) {
+  document.querySelectorAll(".choice").forEach(e => e.classList.remove("choice", "chosen"));
+  if (!f.yourTurn) return;
+  const stations = [...new Set(f.choices.map(c => c.station))].filter(s => s !== null).sort((a, b) => a - b);
+  for (const s of stations) $(`s${s}`).classList.add("choice");
+  if (chosen) $(`s${chosen}`).classList.add("chosen");
+  $("your-title").textContent = f.turn ? `Your move, officer ${f.turn}` : "Your move, Mr. X";
+  $("your-help").textContent = !stations.length ? "This officer cannot move."
+    : chosen ? `How will you get to ${chosen}?` : "Choose a marked station on the map, or from this list.";
+  const box = $("your-options");
+  box.replaceChildren();
+  if (stations.length && !chosen) {
+    for (const s of stations) make("button", "", s, box).onclick = () => chooseStation(s);
+    return;
+  }
+  for (const c of f.choices.filter(c => c.station === chosen)) {
+    const b = make("button", "wide", undefined, box);
+    if (c.ticket !== null) make("span", `swatch t${c.ticket}`, undefined, b);
+    make("span", "", optionName(c), b);
+    b.onclick = () => playMove(c.action);
+  }
+  if (chosen) make("button", "wide", "Choose another station", box).onclick = () => { chosen = null; showChoices(f); };
+}
+
+function chooseStation(s) {
+  if (!frame?.yourTurn) return;
+  const ways = frame.choices.filter(c => c.station === s);
+  if (!ways.length) return;
+  if (ways.length === 1) return playMove(ways[0].action);
+  chosen = s;
+  showChoices(frame);
+}
+
+async function playMove(action) {
+  const current = game, index = frame.index;
+  $("your-move").hidden = true;
+  try {
+    await ask(`api/games/${current.id}/moves`, { index, action });
+    if (current !== game) return;
+    playing = true;
+    await go(() => index + 1);
+  } catch (error) { problem(error); }
+}
+
+async function showHint() {
+  try {
+    const { options, player } = await ask(`api/games/${game.id}/hints/${frame.index}`);
+    showOptions($("hint-options"), options, player);
+    if (!options.length) make("li", "", "Hints need PyTorch. See the README to install it.", $("hint-options"));
+  } catch (error) { problem(error); }
+}
+
+const lastOwnMove = f => f.index > 0 && [game.fugitive, ...game.police].includes(YOU) && f.coach !== null;
+
+/* Go back to the latest point where you had a choice. */
+async function takeBack() {
+  playing = false;
+  let before;
+  do {
+    before = frame.index;
+    await go(() => frame.index - 1);
+  } while (frame.index < before && frame.index > 0 && !frame.yourTurn);
+}
 
 /* His chance of escaping before each move. Choosing a round jumps to it. */
 function drawChances(chances, round) {
@@ -352,6 +447,7 @@ function render(f) {
   showRounds(f);
   showPlayers(f);
   showWhy(f);
+  showYourMove(f);
   showMap(f);
   if (f.over) playing = false;
   showButtons();
@@ -360,8 +456,10 @@ function render(f) {
 function showButtons() {
   $("play").textContent = playing ? "Pause" : frame?.over ? "Replay" : "Play";
   $("back").disabled = !frame || frame.index === 0;
-  $("step").disabled = !frame || frame.over;
-  $("play").disabled = $("save").disabled = !game;
+  $("step").disabled = !canAdvance();
+  $("play").disabled = !game || (frame && !frame.over && !canAdvance());
+  $("save").disabled = !game || [game.fugitive, ...game.police].includes(YOU);
+  $("show").disabled = !!frame && (frame.secret || game.fugitive === YOU);
 }
 
 function problem(error) {
@@ -387,14 +485,29 @@ function go(where) {
   return task;
 }
 
-const forward = () => go(() => frame && !frame.over ? frame.index + 1 : null);
+/* Your own turn waits for you, unless you are looking back at moves already made. */
+const canAdvance = () => !!frame && !frame.over && (!frame.yourTurn || frame.recorded);
+const forward = () => go(() => canAdvance() ? frame.index + 1 : null);
 
 async function runClock() {
   for (;;) {
     if (playing && performance.now() - movedAt >= 1000 * $("delay").value)
-      await go(() => playing && frame && !frame.over ? frame.index + 1 : null);
+      await go(() => playing && canAdvance() ? frame.index + 1 : null);
     await new Promise(done => setTimeout(done, playing && +$("delay").value < 0.05 ? 0 : 25));
   }
+}
+
+/* Start with you on one side, against the opponents chosen in the line-up. */
+function playAs(side) {
+  const set = (id, name) => { $(id).value = name; $(id).dispatchEvent(new Event("change")); };
+  if (side === "fugitive") {
+    if (readLineUp().police.includes(YOU)) set("everyone", "learned");
+    set("fugitive", YOU);
+  } else {
+    if ($("fugitive").value === YOU) set("fugitive", "learned-2");
+    set("everyone", YOU);
+  }
+  startGame(readLineUp());
 }
 
 async function startGame(lineUp) {
@@ -410,7 +523,7 @@ async function startGame(lineUp) {
 function togglePlay() {
   if (!game) return;
   if (frame?.over) { playing = true; go(() => 0); }
-  else playing = !playing;
+  else if (canAdvance()) playing = !playing;
   showButtons();
 }
 
@@ -430,19 +543,20 @@ function fill(select, names) {
 
 function buildForm() {
   $("everyone").add(new Option("Mixed", ""));
+  fill($("everyone"), [YOU]);
   fill($("everyone"), board.police);
   for (let p = 1; p <= 5; p++) {
     const label = make("label", "", `Officer ${p} `, $("officers"));
     const select = make("select", "", undefined, label);
     select.id = `officer${p}`;
-    fill(select, board.police);
+    fill(select, [YOU, ...board.police]);
     select.value = "learned";
     select.onchange = () => {
       const chosen = readLineUp().police;
       $("everyone").value = chosen.every(c => c === chosen[0]) ? chosen[0] : "";
     };
   }
-  fill($("fugitive"), board.fugitive);
+  fill($("fugitive"), [YOU, ...board.fugitive]);
   $("fugitive").value = "learned-2";
   $("everyone").value = "learned";
   $("everyone").onchange = e => {
@@ -510,6 +624,10 @@ async function openTournament() {
 
 async function runMany() {
   const lineUp = readLineUp(), out = $("result");
+  if ([lineUp.fugitive, ...lineUp.police].includes(YOU)) {
+    out.replaceChildren(make("p", "problem", "Choose a strategy in place of You to play many games."));
+    return;
+  }
   $("simulate").disabled = true;
   out.replaceChildren();
   try {
@@ -567,6 +685,10 @@ async function main() {
   showButtons();
   $("line-up").onsubmit = e => { e.preventDefault(); startGame(readLineUp()); };
   $("play").onclick = togglePlay;
+  $("play-x").onclick = () => playAs("fugitive");
+  $("play-police").onclick = () => playAs("police");
+  $("hint").onclick = showHint;
+  $("undo").onclick = takeBack;
   $("back").onclick = () => stepBy(-1);
   $("step").onclick = () => stepBy(1);
   $("delay").oninput = () => { $("delay-text").textContent = `${(+$("delay").value).toFixed(1)} s`; };

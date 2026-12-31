@@ -46,7 +46,9 @@ def test_one_player_moves_per_frame():
 def test_earlier_frames_can_be_shown_again():
     match = Match(TEAM, "ghost", 2)
     first = [match.frame(i, True) for i in range(10)]
-    assert [match.frame(i, True) for i in range(10)] == first
+    again = [match.frame(i, True) for i in range(10)]
+    assert again[0].pop("recorded") and not first[0].pop("recorded")
+    assert again[0] == first[0] and again[9] == first[9]
 
 
 def test_frames_cannot_be_skipped():

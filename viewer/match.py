@@ -1,6 +1,6 @@
-"""One watched game: every position so far, described for the page."""
+"""One game, watched or played: every position so far, described for the page."""
 from bots import FUGITIVE_BOTS, POLICE_BOTS, bot_number, choose
-from engine import FUGITIVE, FUGITIVE_WINS, ONGOING, PASS, REVEAL_ROUNDS, decode, new_game, play
+from engine import FUGITIVE, FUGITIVE_WINS, ONGOING, PASS, REVEAL_ROUNDS, decode, legal_actions, new_game, play
 from engine.rng import seeded
 from sim import line_up
 
@@ -10,16 +10,37 @@ def _explainer():
     return explain
 
 
-__all__ = ["FUGITIVE_BOTS", "POLICE_BOTS", "Match"]
+def _officer_explainer():
+    from train.explain import explain_officer
+    return explain_officer
+
+
+__all__ = ["FUGITIVE_BOTS", "POLICE_BOTS", "YOU", "Match", "NotYourMove"]
+
+YOU = "you"  # marks a player whose moves come from a person
+
+
+class NotYourMove(Exception):
+    pass
 
 
 class Match:
-    """Plays the same game as simulation seed `seed`, one move at a time."""
+    """Plays the same game as simulation seed `seed`, one move at a time.
+
+    Anyone called "you" is played by a person through move(). If that person is an officer,
+    the fugitive stays hidden until the game is over, whatever the page asks for.
+    """
 
     def __init__(self, police, fugitive, seed, start=None):
-        self.police = line_up(police)
+        line_up(["random" if name == YOU else name for name in police]
+                if isinstance(police, list) else police)
+        self.police = [police] * 5 if isinstance(police, str) else list(police)
         self.fugitive = fugitive
-        bot_number(fugitive, "fugitive")
+        if fugitive != YOU:
+            bot_number(fugitive, "fugitive")
+        self._people = {i for i, name in enumerate((fugitive, *self.police)) if name == YOU}
+        if FUGITIVE in self._people and len(self._people) > 1:
+            raise ValueError("choose one side to play, not both")
         self._games = [start or new_game(seed)]
         self._moves = [None]
         self._rng = seeded(seed, stream=1)
@@ -27,10 +48,50 @@ class Match:
 
     def _advance(self):
         game = self._games[-1]
+        if game.turn in self._people:
+            raise NotYourMove("It is your turn to move.")
         bot = self.fugitive if game.turn == FUGITIVE else self.police[game.turn - 1]
         chosen = choose(game, bot, self._rng)
         self._moves.append(chosen)
         self._games.append(play(game, chosen))
+
+    def _your_turn(self, index):
+        if not 0 <= index < len(self._games):
+            raise IndexError(index)
+        game = self._games[index]
+        if game.winner != ONGOING or game.turn not in self._people:
+            raise NotYourMove("It is not your turn at this point in the game.")
+        return game
+
+    def move(self, index, chosen):
+        """Play a person's move from position `index`, dropping anything played after it."""
+        after = play(self._your_turn(index), chosen)
+        del self._games[index + 1:], self._moves[index + 1:]
+        self._thoughts = {i: t for i, t in self._thoughts.items() if i <= index}
+        self._games.append(after)
+        self._moves.append(chosen)
+
+    def hint(self, index):
+        """What the trained player would do on this turn."""
+        return self._advice(self._your_turn(index), None) or {"options": []}
+
+    def _advice(self, game, played):
+        try:
+            if game.turn == FUGITIVE:
+                police = [name if name != YOU else "learned" for name in self.police]
+                return {"player": FUGITIVE, **_explainer()(game, police, self.fugitive, played)}
+            return _officer_explainer()(game, played)
+        except (ImportError, FileNotFoundError):  # PyTorch or a model is not installed
+            return None
+
+    def _coach(self, index):
+        """The trained player's view of the person's latest move, or None."""
+        for i in range(index, 0, -1):
+            if self._games[i - 1].turn in self._people:
+                if self._moves[i] == PASS:
+                    return None
+                return self._advice(self._games[i - 1], self._moves[i])
+        return None
 
     def frame(self, index, show):
         """Position number `index`, playing one more move if it is the next one.
@@ -43,7 +104,9 @@ class Match:
             raise IndexError(index)
         game = self._games[index]
         over = game.winner != ONGOING
-        visible = show or over
+        secret = (bool(self._people - {FUGITIVE}) and self._games[-1].winner == ONGOING)
+        visible = over or FUGITIVE in self._people or (show and not secret)
+        your_turn = not over and game.turn in self._people
         return {
             "index": index,
             "over": over,
@@ -60,18 +123,30 @@ class Match:
             "move": self._move(index, visible),
             "trail": self._stops(index) if visible else None,
             "why": self._why(index) if visible else None,
+            "secret": secret,
+            "yourTurn": your_turn,
+            "recorded": index < len(self._games) - 1,
+            "choices": self._choices(game) if your_turn else None,
+            "coach": self._coach(index),
         }
+
+    @staticmethod
+    def _choices(game):
+        choices = []
+        for a in legal_actions(game):
+            station, ticket, double = decode(a) or (None, None, False)
+            choices.append({"action": a, "station": station, "ticket": ticket, "double": double})
+        return choices
 
     def _why(self, index):
         """What the trained Mr. X thought of the latest fugitive move, and how his chances ran."""
         moves = [i for i in range(1, index + 1) if self._games[i - 1].turn == FUGITIVE]
-        try:
-            for i in moves:
-                if i not in self._thoughts:
-                    self._thoughts[i] = _explainer()(self._games[i - 1], self.police, self.fugitive,
-                                                         self._moves[i])
-        except (ImportError, FileNotFoundError):  # PyTorch or the model is not installed
-            return None
+        for i in moves:
+            if i not in self._thoughts:
+                thought = self._advice(self._games[i - 1], self._moves[i])
+                if thought is None:
+                    return None
+                self._thoughts[i] = thought
         if not moves:
             return None
         return {**self._thoughts[moves[-1]],
