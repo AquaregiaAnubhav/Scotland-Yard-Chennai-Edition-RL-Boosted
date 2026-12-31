@@ -21,11 +21,17 @@ The full plan is in [plan.md](plan.md).
 
 ## Set up (Windows)
 
-    python -m venv .venv
-    .venv\Scripts\python -m pip install -e .[dev]
-    .venv\Scripts\python -m pytest
+You need [Git](https://git-scm.com) and Python 3.12 or newer. The trained players are included.
 
-The first run is slower because the rules are compiled once and cached.
+    git clone https://github.com/AquaregiaAnubhav/Scotland-yard-RL.git
+    cd Scotland-yard-RL
+    python -m venv .venv
+    .venv\Scripts\python -m pip install -e ".[train]"
+    .venv\Scripts\python -m viewer
+
+The install downloads about 1 GB, mostly PyTorch, which the trained players need. The first
+start takes about half a minute. To run the tests, install `".[train,dev]"` and run
+`.venv\Scripts\python -m pytest`.
 
 ## Watch games
 
