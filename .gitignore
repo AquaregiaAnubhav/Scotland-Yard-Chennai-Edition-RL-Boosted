@@ -7,3 +7,4 @@ memory.jsonl
 .numba_cache/
 .playwright-mcp/
 runs/
+*.egg-info/
